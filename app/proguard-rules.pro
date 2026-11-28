@@ -34,6 +34,8 @@
 -keepclassmembers class * implements java.io.Serializable {
     java.lang.Object writeReplace();
     java.lang.Object readResolve();
+    private void writeObject(java.io.ObjectOutputStream);
+    private void readObject(java.io.ObjectInputStream);
 }
 
 # Provided by the OEM at runtime when supported (mihonapp/mihon 869fa1a4b)
