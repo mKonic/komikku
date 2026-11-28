@@ -15,6 +15,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
   connection).
 
+### Changed
+- The splash screen shows each build's launcher icon (red for release, yellow for debug, purple for preview) instead
+  of the plain logo in every build.
+
 ## [v1.19.0] - 2026-11-28
 ### Added
 - Custom smart-update intervals, and the library filter for them, in release builds.
