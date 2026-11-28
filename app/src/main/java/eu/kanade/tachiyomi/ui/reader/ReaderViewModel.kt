@@ -776,7 +776,8 @@ class ReaderViewModel @JvmOverloads constructor(
         val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return
 
         // KMK -->
-        val mangas = state.value.mergedManga ?: mapOf(manga.id to manga)
+        // Non-merged entries hold an empty map, not null
+        val mangas = state.value.mergedManga?.takeIf { it.isNotEmpty() } ?: mapOf(manga.id to manga)
         val nextChapterManga = mangas[nextChapter.manga_id] ?: return
         // KMK <--
 
