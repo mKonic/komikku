@@ -169,7 +169,7 @@ class MangaCoverFetcher(
 
                 // Read from snapshot
                 // KMK -->
-                setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
+                setRatioAndColorsInScope(mangaCover, snapshot)
                 // KMK <--
                 return SourceFetchResult(
                     source = snapshot.toImageSource(),
@@ -192,7 +192,7 @@ class MangaCoverFetcher(
                 snapshot = writeToDiskCache(response)
                 if (snapshot != null) {
                     // KMK -->
-                    setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
+                    setRatioAndColorsInScope(mangaCover, snapshot)
                     // KMK <--
                     return SourceFetchResult(
                         source = snapshot.toImageSource(),
@@ -390,6 +390,11 @@ class MangaCoverFetcher(
                 bufferedSource?.close()
             }
         }
+    }
+
+    /** [setRatioAndColorsInScope] reading the cover through a new handle on [snapshot]'s file, not Coil's. */
+    private fun setRatioAndColorsInScope(mangaCover: MangaCover, snapshot: DiskCache.Snapshot) {
+        setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
     }
     // KMK <--
 
