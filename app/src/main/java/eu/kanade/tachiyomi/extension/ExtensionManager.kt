@@ -223,6 +223,10 @@ class ExtensionManager(
     }
     // EXH <--
 
+    // Keys of the stores whose listing failed in the last fetch: their extensions may still be listed
+    @Volatile
+    private var failedSigningKeys = emptySet<String>()
+
     /**
      * Tells the user about saved stores whose URL now serves another store, signed by another key. Their
      * extensions aren't listed until the user removes the store and adds it again.
@@ -246,6 +250,7 @@ class ExtensionManager(
         val extensions: List<Extension.Available> = try {
             api.findExtensions()
                 .also { warnAboutChangedStores(it.changedStores) }
+                .also { failedSigningKeys = it.failedSigningKeys }
                 .extensions
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e)
@@ -302,7 +307,12 @@ class ExtensionManager(
             val listing = extension.findListing(availableExtensions)
             extension.copy(
                 hasUpdate = extension.findUpdate(availableExtensions) != null,
-                isObsolete = listing == null,
+                // A store that failed to load says nothing about whether its extensions are still listed
+                isObsolete = if (listing == null && extension.signatureHash in failedSigningKeys) {
+                    extension.isObsolete
+                } else {
+                    listing == null
+                },
                 isRedundant = extension.isRedundant || extension.isBlacklisted(),
                 store = listing?.store ?: extension.store,
                 storeName = extension.storeName ?: listing?.storeName,
