@@ -2,14 +2,11 @@ package tachiyomi.domain.history.interactor
 
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.history.model.HistoryWithRelations
-import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
 
@@ -48,25 +45,12 @@ class GetNextChaptersResumeTargetTest {
         interactor(emptyList()).awaitResumeTarget(MANGA_ID, newest.id) shouldBe null
     }
 
-    @Test
-    fun `resumes the entry read most recently`() = runTest {
-        val history = mockk<HistoryWithRelations> {
-            every { mangaId } returns MANGA_ID
-            every { chapterId } returns newest.id
-        }
-        val chapters = listOf(newest, middle, oldest).map { it.copy(read = true) }
-
-        interactor(chapters, history).awaitResumeTarget() shouldBe oldest.copy(read = true)
-    }
-
-    private fun interactor(chapters: List<Chapter>, history: HistoryWithRelations? = null): GetNextChapters {
+    private fun interactor(chapters: List<Chapter>): GetNextChapters {
         val getChaptersByMangaId = mockk<GetChaptersByMangaId>()
         coEvery { getChaptersByMangaId.await(MANGA_ID, any()) } returns chapters
         val getManga = mockk<GetManga>()
         coEvery { getManga.await(MANGA_ID) } returns manga
-        val historyRepository = mockk<HistoryRepository>()
-        coEvery { historyRepository.getLastHistory() } returns history
-        return GetNextChapters(getChaptersByMangaId, mockk(), getManga, historyRepository, mockk(relaxed = true))
+        return GetNextChapters(getChaptersByMangaId, mockk(), getManga, mockk(), mockk(relaxed = true))
     }
 
     private fun chapter(id: Long, sourceOrder: Long) =

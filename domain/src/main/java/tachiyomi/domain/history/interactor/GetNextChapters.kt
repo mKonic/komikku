@@ -118,12 +118,6 @@ class GetNextChapters(
         return await(mangaId, fromChapterId, onlyUnread = false).firstOrNull()
             ?: await(mangaId, onlyUnread = false).firstOrNull()
     }
-
-    /** [awaitResumeTarget] for the entry read most recently. */
-    suspend fun awaitResumeTarget(): Chapter? {
-        val history = historyRepository.getLastHistory() ?: return null
-        return awaitResumeTarget(history.mangaId, history.chapterId)
-    }
     // KMK <--
 
     // KMK -->
