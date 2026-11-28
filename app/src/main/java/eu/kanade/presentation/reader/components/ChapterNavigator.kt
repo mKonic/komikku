@@ -64,6 +64,9 @@ fun ChapterNavigator(
     totalPages: Int,
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
+    // KMK -->
+    modifier: Modifier = Modifier,
+    // KMK <--
 ) {
     // SY -->
     if (isVerticalSlider) {
@@ -77,6 +80,9 @@ fun ChapterNavigator(
             totalPages = totalPages,
             onPageIndexChange = onPageIndexChange,
             onPageIndexChangeFinished = onPageIndexChangeFinished,
+            // KMK -->
+            modifier = modifier,
+            // KMK <--
         )
         return
     }
@@ -102,7 +108,7 @@ fun ChapterNavigator(
     // We explicitly handle direction based on the reader viewer rather than the system direction
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -205,6 +211,9 @@ fun ChapterNavigatorVert(
     totalPages: Int,
     onPageIndexChange: (Int) -> Unit,
     onPageIndexChangeFinished: () -> Unit,
+    // KMK -->
+    modifier: Modifier = Modifier,
+    // KMK <--
 ) {
     val isTabletUi = isTabletUi()
     val verticalPadding = if (isTabletUi) 24.dp else 8.dp
@@ -212,7 +221,7 @@ fun ChapterNavigatorVert(
     val haptic = LocalHapticFeedback.current
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxHeight()
             .padding(vertical = verticalPadding, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
