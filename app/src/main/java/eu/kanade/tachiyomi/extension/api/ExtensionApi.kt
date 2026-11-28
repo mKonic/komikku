@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.extension.model.findUpdate
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import exh.source.BlacklistedSources
 import exh.source.ExhPreferences
+import mihon.domain.extension.model.FetchedExtensions
 import mihon.domain.extension.repository.ExtensionStoreRepository
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -36,7 +37,7 @@ internal class ExtensionApi {
         preferenceStore.getLong(Preference.appStateKey("last_ext_check"), 0)
     }
 
-    suspend fun findExtensions(): List<Extension.Available> {
+    suspend fun findExtensions(): FetchedExtensions {
         // KMK -->
         val disabledRepos = sourcePreferences.disabledRepos().get()
         // KMK <--
@@ -60,13 +61,17 @@ internal class ExtensionApi {
             return null
         }
 
-        refreshExtensionStores()
+        val changedStores = refreshExtensionStores().toMutableList()
 
         val extensions = if (fromAvailableExtensionList) {
             extensionManager.availableExtensionsFlow.value
         } else {
-            findExtensions().also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+            findExtensions()
+                .also { lastExtCheck.set(Instant.now().toEpochMilli()) }
+                .also { changedStores += it.changedStores }
+                .extensions
         }
+        extensionManager.warnAboutChangedStores(changedStores)
 
         // SY -->
         val blacklistEnabled = sourcePreferences.enableSourceBlacklist().get()
