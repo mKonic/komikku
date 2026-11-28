@@ -10,6 +10,53 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [Unreleased]
+### Added
+- Custom smart-update intervals, and the library filter for them, in release builds.
+- A warning when a saved extension repo now points to a repo signed by a different key, which is no longer updated
+  until it is removed and added again.
+- Confirmation before resetting the info of selected library entries.
+
+### Improved
+- MangaDex: logins renew on their own with a long-lived refresh token instead of asking to log in again in the
+  browser, and a rejected login is announced with a notification.
+- Requests queued behind a failed Cloudflare challenge fail at once instead of each opening its own WebView.
+
+### Fixed
+- MangaDex: requests were answered with a bot challenge, because MangaDex now challenges a browser User-Agent.
+- MangaDex and MyAnimeList: logging in failed when Android stopped the app while the browser was open.
+- MangaDex: syncing follows downloaded every cover again, dropped the covers of new entries and logged a no-chapters
+  error for each; Similar titles failed when similarmanga had no data for an entry.
+- Resuming from History, and download ahead, started from the first chapter when chapter filters hid the last read
+  one or it was gone; double-tapping the History tab could resume an entry hidden by the search or filters.
+- Download ahead didn't queue anything for entries that are not merged.
+- Extensions showed as obsolete when their repo failed to load, and a repo saved without a key listed nothing until
+  its first refresh.
+- Global search and migration search hid one of two sources sharing a name and language.
+- Sync restored chapters, tracking, history, edited info and private settings even when the sync settings left them
+  out, undid library additions and removals made on the other device, and rolled back notes and memo.
+- Chapters sent to trackers twice when the last page was reached twice in a row.
+- Updates could replace an entry's source cover URL with its custom cover.
+- Sources sharing a download folder lost their link to it after a restart.
+- Migration: migrating an entry onto itself deleted its downloads, failed migrations were silent, the Migrate tab
+  could load forever, and its obsolete filter and descending sort were wrong.
+- An app lock time range crossing midnight never locked the app.
+- Browse > Sources crashed on a source category named "lastused", and a source feed row whose saved search was gone
+  crashed the feed; a 21st feed row could be added.
+- Select inverse in bulk favourites could keep a changed entry selected; long-press range selection could go out of
+  bounds after the list changed.
+- Merged recommendations crashed when the screen was restored.
+- Editing a local entry's info with the status left on Default cleared its status; reset custom info came back after
+  a restart.
+- The auto webtoon toast showed with "Show reading mode" off.
+- The chapter navigator and the E-Hentai utilities sat under a side navigation bar or cutout in landscape.
+- Closing a chapter selection flashed the remove-bookmark button.
+- WebView: JavaScript dialogs of a page could pop up after its screen closed, header names were matched
+  case-sensitively and a source URL with upper-case letters lost its headers.
+- Startup crash on Android TV devices without Chrome.
+- Cover colours: a cover was copied into memory even when its colours were known, and the colour map wasn't
+  thread-safe.
+
 ## [v1.18.0] - 2026-11-07
 ### Added
 - An "All" download option, on the entry page and for library selections, that queues every chapter not yet
