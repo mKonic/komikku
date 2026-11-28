@@ -1143,17 +1143,20 @@ class ReaderActivity : BaseActivity() {
         val defaultReaderType = manga?.defaultReaderType(
             manga.mangaType(sourceName = sourceManager.get(manga.source)?.name),
         )
-        if (
-            readerPreferences.useAutoWebtoon().get() &&
-            (manga?.readingMode?.toInt() ?: ReadingMode.DEFAULT.flagValue) == ReadingMode.DEFAULT.flagValue &&
-            defaultReaderType != null &&
-            defaultReaderType == ReadingMode.WEBTOON.flagValue
-        ) {
-            readingModeToast?.cancel()
-            readingModeToast = toast(SYMR.strings.eh_auto_webtoon_snack)
-        } else if (readerPreferences.showReadingMode().get()) {
-            // SY <--
-            showReadingModeToast(viewModel.getMangaReadingMode())
+        // Both toasts follow the "show reading mode" setting
+        if (readerPreferences.showReadingMode().get()) {
+            if (
+                readerPreferences.useAutoWebtoon().get() &&
+                (manga?.readingMode?.toInt() ?: ReadingMode.DEFAULT.flagValue) == ReadingMode.DEFAULT.flagValue &&
+                defaultReaderType != null &&
+                defaultReaderType == ReadingMode.WEBTOON.flagValue
+            ) {
+                readingModeToast?.cancel()
+                readingModeToast = toast(SYMR.strings.eh_auto_webtoon_snack)
+            } else {
+                // SY <--
+                showReadingModeToast(viewModel.getMangaReadingMode())
+            }
         }
 
         // KMK -->
