@@ -10,6 +10,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [Unreleased]
+### Fixed
+- A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
+  connection).
+
 ## [v1.19.0] - 2026-11-28
 ### Added
 - Custom smart-update intervals, and the library filter for them, in release builds.
