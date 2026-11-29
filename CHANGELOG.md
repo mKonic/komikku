@@ -11,6 +11,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Improved
+- Backups are created several times faster for large libraries: the chapters, categories, tracking and history
+  of 500 entries at a time come from one query each, instead of a query per entry and kind.
+
 ### Fixed
 - A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
   connection).
