@@ -46,6 +46,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShader
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuShaders
+import eu.kanade.tachiyomi.util.system.launchOrToast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CancellationException
@@ -207,7 +208,7 @@ object SettingsWebGpuScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.pref_color_lut_file),
                     subtitle = lut.ifEmpty { stringResource(MR.strings.none) },
-                    onClick = { chooseLut.launch(arrayOf("*/*")) },
+                    onClick = { chooseLut.launchOrToast(context, arrayOf("*/*")) },
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.action_remove),
