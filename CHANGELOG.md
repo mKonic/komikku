@@ -12,6 +12,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 ### Added
+- GPU reader shaders can take parameters, shown as switches and choices under each sampler in the GPU reader settings.
 - Extension stores show their own icon when their index names one.
 
 ### Improved
