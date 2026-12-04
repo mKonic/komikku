@@ -151,16 +151,37 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         chapters: List<SChapter>,
         fetchDetails: Boolean,
         fetchChapters: Boolean,
-    ): SMangaUpdate {
+    ): SMangaUpdate = supervisorScope {
         ensureDelegateCompatible()
         // KMK -->
-        return supervisorScope {
-            val asyncManga = if (fetchDetails) async { fetchMangaDetails(manga).awaitSingle() } else null
-            val asyncChapters = if (fetchChapters) async { fetchChapterList(manga).awaitSingle() } else null
-            SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
+        val ownDetails = fetchDetails && overridesMangaDetails
+        val ownChapters = fetchChapters && overridesChapterList
+        val delegateDetails = fetchDetails && !ownDetails
+        val delegateChapters = fetchChapters && !ownChapters
+
+        val asyncManga = if (ownDetails) async { fetchMangaDetails(manga).awaitSingle() } else null
+        val asyncChapters = if (ownChapters) async { fetchChapterList(manga).awaitSingle() } else null
+        // The delegate's combined call: an extension on lib 1.6 may implement only that
+        val update = if (delegateDetails || delegateChapters) {
+            delegate.getMangaUpdate(manga, chapters, delegateDetails, delegateChapters)
+        } else {
+            null
         }
+        SMangaUpdate(
+            // What the delegate returns without being asked would replace what this source parses itself
+            asyncManga?.await() ?: update?.manga?.takeIf { delegateDetails } ?: manga,
+            asyncChapters?.await() ?: update?.chapters?.takeIf { delegateChapters } ?: chapters,
+        )
         // KMK <--
     }
+
+    // KMK -->
+    /** Set when [fetchMangaDetails] is overridden, so [getMangaUpdate] uses it instead of the delegate. */
+    protected open val overridesMangaDetails = false
+
+    /** Set when [fetchChapterList] is overridden, so [getMangaUpdate] uses it instead of the delegate. */
+    protected open val overridesChapterList = false
+    // KMK <--
 
     /**
      * Returns an observable with the updated details for a manga. Normally it's not needed to
