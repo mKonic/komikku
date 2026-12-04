@@ -34,6 +34,7 @@ import uy.kohesive.injekt.api.get
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.PriorityBlockingQueue
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -60,6 +61,14 @@ internal class HttpPageLoader(
      * A queue used to manage requests one by one while allowing priorities.
      */
     private val queue = PriorityBlockingQueue<PriorityPage>()
+
+    // KMK -->
+    /**
+     * The pages a reader thread is loading now. A page can be in the [queue] more than once; a second thread that took
+     * it before the first one marked it as downloading would download it again and race the first for the cache entry.
+     */
+    private val loadingPages = ConcurrentHashMap.newKeySet<ReaderPage>()
+    // KMK <--
 
     private val preloadSize = /* SY --> */ readerPreferences.preloadSize().get() // SY <--
 
@@ -93,10 +102,20 @@ internal class HttpPageLoader(
                 }
                     .filter { it.page.status == Page.State.Queue }
                     .collect {
-                        internalLoadPage(
-                            page = it.page,
-                            force = it.priority == PriorityPage.RETRY,
-                        )
+                        // KMK -->
+                        if (!loadingPages.add(it.page)) return@collect
+                        try {
+                            // Another thread may have loaded it between the filter and the add
+                            if (it.page.status == Page.State.Queue) {
+                                internalLoadPage(
+                                    page = it.page,
+                                    force = it.priority == PriorityPage.RETRY,
+                                )
+                            }
+                        } finally {
+                            loadingPages.remove(it.page)
+                        }
+                        // KMK <--
                     }
             }
             // EXH -->
