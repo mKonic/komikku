@@ -11,11 +11,39 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Added
+- Extension stores show their own icon when their index names one.
+
 ### Improved
 - Backups are created several times faster for large libraries: the chapters, categories, tracking and history
   of 500 entries at a time come from one query each, instead of a query per entry and kind.
+- A cancelled page download stops reading its response at once instead of finishing it in the background.
+- The default user agent and WebView client hints follow the installed WebView's Chrome version, so sites see the
+  same browser in both; third-party cookies are allowed in WebView, which some login flows need.
 
 ### Fixed
+- Opening a link, file or setting no installed app can handle showed a crash; it now says no app was found.
+- Lists that hold rows with the same title (extensions, history, upcoming, downloads, tracker search, saved searches)
+  could crash or drop rows.
+- Saving a track after reading threw away changes the tracker had made to it.
+- Saving a cover with nothing to save said it was saved.
+- The extension language filter showed nothing when it failed to load; it now shows the error.
+- Up from a reader opened from a notification or shortcut closed the app instead of opening the entry.
+- Sources that implement Source directly moved their downloads on every launch and were missing from the language
+  filter and migration.
+- E-Hentai: refreshing an entry outside library updates didn't refresh its details.
+- Delegated sources (MangaDex, NHentai, Pururin, 8Muses, LANraragi) refetched details and chapters they don't parse
+  themselves from the extension one call at a time; they now take them from its combined update.
+- Local source: one unreadable archive stopped the whole chapter list and the ComicInfo copy, and left archives open.
+- The migrate action showed on merged entries.
+- Rows of a source's home screen vanished when fast scrolling.
+- MdList: a MangaDex source that was missing stayed missing until a restart.
+- Refreshing the library under a category filter updated only the Default category.
+- Preview builds whose tag is not a build number failed the update check.
+- Online pages could be loaded by two reader threads at once.
+- Sheets with a text field were covered by the keyboard.
+- The reader's cutout setting did nothing without fullscreen.
+- Long strip didn't mark the last page read when a page-turn jump skipped past it.
 - A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
   connection).
 
