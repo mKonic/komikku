@@ -330,6 +330,8 @@ class WebtoonViewer(
     override fun moveToPage(page: ReaderPage) {
         val position = adapter.items.indexOf(page)
         if (position != -1) {
+            // A jump, not a scroll past the pages in between
+            currentPage = null
             layoutManager.scrollToPositionWithOffset(position, 0)
             if (layoutManager.findLastEndVisibleItemPosition() == -1) {
                 onScrolled(pos = position)
@@ -344,6 +346,14 @@ class WebtoonViewer(
         val item = adapter.items.getOrNull(position)
         val allowPreload = checkAllowPreload(item as? ReaderPage)
         if (item != null && currentPage != item) {
+            // A page-turn jump can go from the second-to-last page straight past the last, which then never gets
+            // selected and leaves the chapter unread
+            val previousPage = currentPage as? ReaderPage
+            val lastPage = previousPage?.chapter?.pages?.lastOrNull()
+            if (lastPage != null && previousPage != lastPage) {
+                val lastPageIndex = adapter.items.indexOf(lastPage)
+                if (lastPageIndex >= 0 && lastPageIndex < position) onPageSelected(lastPage, allowPreload)
+            }
             currentPage = item
             when (item) {
                 is ReaderPage -> onPageSelected(item, allowPreload)
