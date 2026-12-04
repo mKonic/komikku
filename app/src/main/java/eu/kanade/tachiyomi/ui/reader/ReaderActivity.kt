@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -716,6 +717,8 @@ class ReaderActivity : BaseActivity() {
         val fullscreen by readerPreferences.fullscreen().collectAsState()
         val drawUnderCutout by readerPreferences.drawUnderCutout().collectAsState()
         val insets = when {
+            // In landscape the cutout can be on a side no system bar covers
+            !fullscreen && !drawUnderCutout -> WindowInsets.systemBars.union(WindowInsets.displayCutout)
             !fullscreen -> WindowInsets.systemBars
             !drawUnderCutout -> WindowInsets.displayCutout
             else -> WindowInsets(0)

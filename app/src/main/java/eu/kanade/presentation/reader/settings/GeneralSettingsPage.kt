@@ -86,8 +86,7 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
         pref = screenModel.preferences.fullscreen(),
     )
 
-    val isFullscreen by screenModel.preferences.fullscreen().collectAsState()
-    if (LocalActivity.current?.hasDisplayCutout() == true && isFullscreen) {
+    if (LocalActivity.current?.hasDisplayCutout() == true) {
         CheckboxItem(
             label = stringResource(MR.strings.pref_cutout_short),
             pref = screenModel.preferences.drawUnderCutout(),
