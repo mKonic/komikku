@@ -805,7 +805,7 @@ class ReaderActivity : BaseActivity() {
 
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
-            navigateUp = onBackPressedDispatcher::onBackPressed,
+            navigateUp = ::navigateUp,
             onClickTopAppBar = ::openMangaScreen,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
@@ -1165,6 +1165,16 @@ class ReaderActivity : BaseActivity() {
         // KMK <--
 
         startPostponedEnterTransition()
+    }
+
+    /** Opened on its own, from a notification or shortcut, there is nothing to go back to. */
+    private fun navigateUp() {
+        if (isTaskRoot) {
+            openMangaScreen()
+            finish()
+        } else {
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     private fun openMangaScreen() {
