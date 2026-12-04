@@ -2,7 +2,6 @@ package tachiyomi.data.source
 
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.source.MERGED_SOURCE_ID
 import exh.source.isEhBasedSource
 import kotlinx.coroutines.flow.Flow
@@ -28,14 +27,6 @@ class SourceRepositoryImpl(
                     supportsLatest = it.supportsLatest,
                 )
             }
-        }
-    }
-
-    override fun getOnlineSources(): Flow<List<DomainSource>> {
-        return sourceManager.sources.map { sources ->
-            sources
-                .filterIsInstance<HttpSource>()
-                .map(::mapSourceToDomainSource)
         }
     }
 
