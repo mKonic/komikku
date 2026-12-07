@@ -2,27 +2,18 @@ package exh.md.handlers
 
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
-import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import exh.log.xLogD
-import exh.log.xLogE
 import exh.md.dto.AtHomeDto
 import exh.md.service.MangaDexService
 import exh.md.utils.MdApi
 import exh.md.utils.MdUtil
 import okhttp3.Call
 import okhttp3.Headers
-import rx.Observable
 import tachiyomi.core.common.util.lang.withIOContext
-import kotlin.collections.set
-import kotlin.reflect.full.declaredMemberProperties
-import kotlin.reflect.full.memberProperties
-import kotlin.reflect.full.superclasses
-import kotlin.reflect.jvm.isAccessible
 
 class PageHandler(
-    private val mangadex: Source,
     private val headers: Headers,
     private val service: MangaDexService,
     private val mangaPlusHandler: MangaPlusHandler,
@@ -80,8 +71,6 @@ class PageHandler(
                     "${MdApi.atHomeServer}/${MdUtil.getChapterId(chapter.url)}"
                 }
 
-                updateExtensionVariable(atHomeRequestUrl)
-
                 val atHomeResponse = service.getAtHomeServer(atHomeRequestUrl, headers)
 
                 pageListParse(atHomeRequestUrl, atHomeResponse, dataSaver)
@@ -89,29 +78,13 @@ class PageHandler(
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private val tokenTracker: HashMap<String, Long>? by lazy {
-        // Changing extension internals must not prevent pages from loading.
-        runCatching {
-            val helperProperty = mangadex::class.declaredMemberProperties.find { it.name == "helper" }
-                ?: mangadex::class.superclasses.first().declaredMemberProperties.find { it.name == "helper" }
-                ?: return@lazy null
-            helperProperty.isAccessible = true
-            val helper = helperProperty.call(mangadex) ?: return@lazy null
-
-            val tokenTrackerProperty = helper::class.declaredMemberProperties.find { it.name == "tokenTracker" }
-                ?: return@lazy null
-            tokenTrackerProperty.isAccessible = true
-            tokenTrackerProperty.call(helper) as? HashMap<String, Long>
-        }
-            .onFailure { xLogE("Unable to access the MangaDex extension token tracker", it) }
-            .getOrNull()
-    }
-
-    private fun updateExtensionVariable(atHomeRequestUrl: String) {
-        tokenTracker?.set(atHomeRequestUrl, System.currentTimeMillis())
-    }
-
+    // KMK -->
+    /**
+     * MD@Home pages are loaded by the extension's image request, which expects [Page.url] as
+     * `<MD@Home base url>,<at-home request url>,<time fetched in epoch ms>`: it asks the at-home url for a new base url
+     * once that time is older than the token lifespan.
+     */
+    // KMK <--
     private fun pageListParse(
         atHomeRequestUrl: String,
         atHomeDto: AtHomeDto,
@@ -168,15 +141,6 @@ class PageHandler(
                 mangaUpHandler.client.newCachelessCallWithProgress(GET(page.imageUrl!!, mangaUpHandler.headers), page)
             }
             else -> null
-        }
-    }
-
-    fun fetchImageUrl(page: Page, superMethod: (Page) -> Observable<String>): Observable<String> {
-        return when {
-            page.url.contains("/bfs/comic/") -> {
-                bilibiliHandler.fetchImageUrl(page)
-            }
-            else -> superMethod(page)
         }
     }
 
