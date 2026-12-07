@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v1.20.0] - 2026-12-07
 ### Added
 - GPU reader shaders can take parameters, shown as switches and choices under each sampler in the GPU reader settings.
 - Extension stores show their own icon when their index names one.
@@ -67,6 +69,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Changed
 - The splash screen shows each build's launcher icon (red for release, yellow for debug, purple for preview) instead
   of the plain logo in every build.
+
+### Other
+- webgpuviewer 5.1.0.
 
 ## [v1.19.0] - 2026-11-28
 ### Added
