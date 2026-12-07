@@ -20,6 +20,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - A cancelled page download stops reading its response at once instead of finishing it in the background.
 - The default user agent and WebView client hints follow the installed WebView's Chrome version, so sites see the
   same browser in both; third-party cookies are allowed in WebView, which some login flows need.
+- Kitsu: requests keep to Kitsu's rate limit instead of running into Cloudflare challenges.
 
 ### Fixed
 - Opening a link, file or setting no installed app can handle showed a crash; it now says no app was found.
@@ -46,6 +47,21 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Long strip didn't mark the last page read when a page-turn jump skipped past it.
 - A source's home rows said "No results found" when loading failed; they now say why (a Cloudflare challenge, no
   connection).
+- MangaDex: the Latest tab failed with extensions built on the current extension library, the extension's own
+  preferences and languages were read from a stale copy, and followed and similar titles ignored the title setting.
+- 8Muses: entries stopped loading after the site moved from /comics to /porn.
+- LANraragi: tankoubon entries didn't load.
+- Komga tracking failed when the Komga source used an API key, after the server's address changed, and on merged
+  entries.
+- Kavita tracking crashed when a Kavita source was missing, and a server whose login failed once stayed logged out
+  until a restart.
+- Delegated sources and the Komga, Kavita and Suwayomi trackers didn't recognise extensions whose class names are
+  obfuscated; they now match sources by id.
+- Pururin sources other than the English one weren't handled as Pururin.
+- Related titles were missing for extensions whose code is minified.
+- Two backups made within the same minute got the same name, and the second one no longer opened with the app.
+- Settings search showed breadcrumbs reversed in right-to-left languages.
+- A downloaded app update stayed in the cache after it was installed.
 
 ### Changed
 - The splash screen shows each build's launcher icon (red for release, yellow for debug, purple for preview) instead
