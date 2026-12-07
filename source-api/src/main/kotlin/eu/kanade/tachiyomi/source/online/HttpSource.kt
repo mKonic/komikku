@@ -323,7 +323,7 @@ abstract class HttpSource : CatalogueSource {
      * @return the related mangas for the current manga, or empty if a source doesn't support related mangas.
      */
     override suspend fun fetchRelatedMangaList(manga: SManga): List<SManga> {
-        if (!isRelatedMangaListParseAvailable || relatedMangaListParseRefused) return emptyList()
+        if (relatedMangaListUnsupported) return emptyList()
 
         return try {
             client.newCall(relatedMangaListRequest(manga))
@@ -331,35 +331,19 @@ abstract class HttpSource : CatalogueSource {
                 .use { response ->
                     relatedMangaListParse(response)
                 }
-        } catch (e: UnsupportedOperationException) {
-            // Declaring popularMangaParse is not the same as implementing it: plenty of sources declare one
-            // that throws. Every manga opened in such a source spent a request on the same refusal, and on a
-            // rate limited site those requests are taken from the ones the reader needs.
-            relatedMangaListParseRefused = true
-            throw e
+        } catch (_: UnsupportedOperationException) {
+            relatedMangaListUnsupported = true
+            emptyList()
         }
     }
 
     /**
-     * Set once [relatedMangaListParse] has refused to parse: there is no point asking this source again.
+     * Set once the source turns out to have neither [relatedMangaListParse] nor [popularMangaParse]: the defaults of
+     * both end in the [UnsupportedOperationException] of [popularMangaParse]. Found out by asking once instead of by
+     * looking the methods up by name, which R8 may have changed.
      */
     @Volatile
-    private var relatedMangaListParseRefused = false
-
-    private val isRelatedMangaListParseAvailable by lazy(LazyThreadSafetyMode.NONE) {
-        try {
-            var clazz: Class<*>? = javaClass
-            while (clazz != null && clazz != HttpSource::class.java) {
-                if (clazz.declaredMethods.any { it.name == "relatedMangaListParse" || it.name == "popularMangaParse" }) {
-                    return@lazy true
-                }
-                clazz = clazz.superclass
-            }
-            false
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private var relatedMangaListUnsupported = false
 
     /**
      * Returns the request for get related manga list. Override only if it's needed to override
