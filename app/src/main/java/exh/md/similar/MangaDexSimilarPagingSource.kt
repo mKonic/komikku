@@ -58,11 +58,7 @@ internal class MangaDexSimilarPagingSource(
         }.build()
     }
 
-    private val mdLang by lazy {
-        recommendationSource.lang.let { lang ->
-            MdLang.fromExt(lang)
-        } ?: MdLang.ENGLISH
-    }
+    private val dexLang by lazy { MdLang.dexLang(recommendationSource.lang) }
 
     private val mangadexService by lazy {
         MangaDexService(client, headers)
@@ -71,7 +67,7 @@ internal class MangaDexSimilarPagingSource(
         SimilarService(client)
     }
     private val similarHandler by lazy {
-        SimilarHandler(mdLang.lang, mangadexService, similarService)
+        SimilarHandler(dexLang, mangadexService, similarService)
     }
     // KMK <--
 

@@ -1,5 +1,6 @@
 package exh.md.handlers
 
+import android.app.Application
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
 import eu.kanade.tachiyomi.source.model.Page
@@ -11,7 +12,11 @@ import exh.md.utils.MdApi
 import exh.md.utils.MdUtil
 import okhttp3.Call
 import okhttp3.Headers
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.i18n.kmk.KMR
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 class PageHandler(
     private val headers: Headers,
@@ -30,9 +35,18 @@ class PageHandler(
         return withIOContext {
             val chapterResponse = service.viewChapter(MdUtil.getChapterId(chapter.url))
 
+            // KMK -->
+            if (chapterResponse.data.attributes.isUnavailable) {
+                // Listed with the extension's "include unavailable chapters" preference, but it has no pages
+                throw Exception(Injekt.get<Application>().stringResource(KMR.strings.mangadex_chapter_unavailable))
+            }
+            // The source of every language puts the chapter's language in front of the group: "[en] MangaPlus"
+            val group = chapter.scanlator?.replace(LANGUAGE_PREFIX_REGEX, "")
+            // KMK <--
+
             if (chapterResponse.data.attributes.externalUrl != null && chapterResponse.data.attributes.pages == 0) {
                 when {
-                    chapter.scanlator.equals("mangaplus", true) -> mangaPlusHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("mangaplus", true) -> mangaPlusHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                         dataSaver = dataSaver,
                         chapterResponse.data.attributes.translatedLanguage,
@@ -40,25 +54,25 @@ class PageHandler(
                     /*chapter.scanlator.equals("comikey", true) -> comikeyHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl
                     )*/
-                    chapter.scanlator.equals("bilibili comics", true) -> bilibiliHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("bilibili comics", true) -> bilibiliHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                         chapterResponse.data.attributes.chapter.toString(),
                     )
-                    chapter.scanlator.equals("azuki manga", true) ||
+                    /* KMK --> */ group /* KMK <-- */.equals("azuki manga", true) ||
                         azukiHandler.isChapterUrl(chapterResponse.data.attributes.externalUrl) -> azukiHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                     )
-                    chapter.scanlator.equals("mangahot", true) -> mangaHotHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("mangahot", true) -> mangaHotHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                     )
-                    chapter.scanlator.equals("namicomi", true) -> namicomiHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("namicomi", true) -> namicomiHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                         dataSaver = dataSaver,
                     )
-                    chapter.scanlator.equals("K Manga", true) -> kMangaHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("K Manga", true) -> kMangaHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                     )
-                    chapter.scanlator.equals("Manga UP!", true) -> mangaUpHandler.fetchPageList(
+                    /* KMK --> */ group /* KMK <-- */.equals("Manga UP!", true) -> mangaUpHandler.fetchPageList(
                         chapterResponse.data.attributes.externalUrl,
                         chapterResponse.data.attributes.translatedLanguage,
                     )
@@ -152,4 +166,10 @@ class PageHandler(
             else -> superMethod(page)
         }
     }
+
+    // KMK -->
+    private companion object {
+        val LANGUAGE_PREFIX_REGEX = Regex("""^\[[A-Za-z-]+] """)
+    }
+    // KMK <--
 }
