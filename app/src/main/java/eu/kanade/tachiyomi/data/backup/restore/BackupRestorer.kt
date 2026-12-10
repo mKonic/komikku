@@ -41,6 +41,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 class BackupRestorer(
     private val context: Context,
@@ -63,7 +64,8 @@ class BackupRestorer(
 ) {
 
     private var restoreAmount = 0
-    private var restoreProgress = 0
+    // Restore steps run in parallel, so they count progress together.
+    private val restoreProgress = AtomicInteger(0)
     private val errors = mutableListOf<Pair<Date, String>>()
 
     /**
@@ -177,11 +179,11 @@ class BackupRestorer(
         scope.ensureActive()
         categoriesRestorer(backupCategories)
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.categories),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -204,11 +206,11 @@ class BackupRestorer(
         feedRestorer.restoreFeeds(backupFeeds)
         // KMK <--
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(KMR.strings.saved_searches_feeds),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -231,6 +233,7 @@ class BackupRestorer(
         // The entries stream from the file, so they cannot be sorted; merged entries point at the entries they merge,
         // so they get a second pass once those exist.
         var restoredBefore = 0
+        var mangaReported = 0
         for (merged in listOf(false, true)) {
             var restoredInPass = 0
             chunkedRestore(
@@ -247,9 +250,11 @@ class BackupRestorer(
                 },
                 onChunkRestored = { restored, last ->
                     restoredInPass = restored
-                    restoreProgress = restoredBefore + restored
+                    val mangaRestored = restoredBefore + restored
+                    val progress = restoreProgress.addAndGet(mangaRestored - mangaReported)
+                    mangaReported = mangaRestored
                     with(notifier) {
-                        showRestoreProgress(last.title, restoreProgress, restoreAmount, isSync)
+                        showRestoreProgress(last.title, progress, restoreAmount, isSync)
                             .show(Notifications.ID_RESTORE_PROGRESS)
                     }
                 },
@@ -269,11 +274,11 @@ class BackupRestorer(
             categories,
         )
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.app_settings),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -287,11 +292,11 @@ class BackupRestorer(
         ensureActive()
         preferenceRestorer.restoreSource(preferences)
 
-        restoreProgress += 1
+        val progress = restoreProgress.incrementAndGet()
         with(notifier) {
             showRestoreProgress(
                 context.stringResource(MR.strings.source_settings),
-                restoreProgress,
+                progress,
                 restoreAmount,
                 isSync,
             )
@@ -314,13 +319,13 @@ class BackupRestorer(
                     errors.add(Date() to "Error adding extension store: ${it.name} : ${e.message}")
                 }
 
-                restoreProgress += 1
+                val progress = restoreProgress.incrementAndGet()
                 // KMK -->
                 with(notifier) {
                     // KMK <--
                     showRestoreProgress(
                         context.stringResource(MR.strings.extensionStores),
-                        restoreProgress,
+                        progress,
                         restoreAmount,
                         isSync,
                     )
