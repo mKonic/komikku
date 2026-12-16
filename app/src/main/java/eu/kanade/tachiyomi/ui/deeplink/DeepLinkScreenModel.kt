@@ -5,9 +5,10 @@ import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.presentation.util.formattedMessage
+import eu.kanade.tachiyomi.source.ResolvableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.online.ResolvableSource
+import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.UriType
 import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogE
@@ -31,6 +32,7 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import eu.kanade.tachiyomi.source.online.ResolvableSource as LegacyResolvableSource
 
 class DeepLinkScreenModel(
     query: String = "",
@@ -57,12 +59,27 @@ class DeepLinkScreenModel(
         val scope = screenModelScope
         val resolve = (scope + resolveFailed).launchIO {
             // KMK <--
-            val source = sourceManager.getAll()
-                .filterIsInstance<ResolvableSource>()
-                .firstOrNull { it.getUriType(query) != UriType.Unknown }
+            // tachiyomix 1.7 sources resolve the title and its chapter in one call; lib 1.5 sources are asked for each
+            val sources = sourceManager.getAll()
+            val source: Source?
+            val remoteManga: SManga?
+            val remoteChapter: suspend () -> SChapter?
+            val resolvable = sources.firstOrNull { it is ResolvableSource && it.isResolvable(query) }
+            if (resolvable != null) {
+                val resource = (resolvable as ResolvableSource).resolve(query) as? ResolvableSource.Resource.Manga
+                source = resolvable
+                remoteManga = resource?.manga
+                remoteChapter = { resource?.chapter }
+            } else {
+                val legacy = sources.filterIsInstance<LegacyResolvableSource>()
+                    .firstOrNull { it.getUriType(query) != UriType.Unknown }
+                source = legacy
+                remoteManga = legacy?.getManga(query)
+                remoteChapter = { if (legacy?.getUriType(query) == UriType.Chapter) legacy.getChapter(query) else null }
+            }
 
-            val manga = source?.getManga(query)?.let {
-                networkToLocalManga(it.toDomainManga(source.id))
+            val manga = remoteManga?.let {
+                networkToLocalManga(it.toDomainManga(source!!.id))
             }
 
             // KMK -->
@@ -70,8 +87,8 @@ class DeepLinkScreenModel(
             // in a toast, instead of falling back to a global search through resolveFailed
             val chapter = try {
                 // KMK <--
-                if (source?.getUriType(query) == UriType.Chapter && manga != null) {
-                    source.getChapter(query)?.let { getChapterFromSChapter(it, manga, source) }
+                if (manga != null) {
+                    remoteChapter()?.let { getChapterFromSChapter(it, manga, source!!) }
                 } else {
                     null
                 }

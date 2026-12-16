@@ -6,6 +6,7 @@ import android.util.Log
 import cafe.adriel.voyager.core.annotation.InternalVoyagerApi
 import cafe.adriel.voyager.core.model.ScreenModelStore
 import cafe.adriel.voyager.core.screen.Screen
+import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.ResolvableSource
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.NoChaptersException
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -45,6 +47,7 @@ import uy.kohesive.injekt.api.addSingleton
 import uy.kohesive.injekt.registry.default.DefaultRegistrar
 import java.io.IOException
 import kotlin.time.Duration.Companion.seconds
+import eu.kanade.tachiyomi.source.ResolvableSource as NewResolvableSource
 
 class DeepLinkScreenModelTest {
 
@@ -217,4 +220,38 @@ class DeepLinkScreenModelTest {
                 Injekt = previousInjekt
             }
         }
+
+    @Test
+    fun `a tachiyomix 1_7 source resolves the title and chapter in one call`() = runBlocking<Unit> {
+        val manga = Manga.create().copy(id = 1L, source = 1L, url = "/manga/1")
+        val chapter = Chapter.create().copy(id = 5L, mangaId = 1L, url = "/chapter/1")
+        val source = mockk<Source>(moreInterfaces = arrayOf(NewResolvableSource::class)) {
+            every { id } returns 1L
+            every { (this@mockk as NewResolvableSource).isResolvable(any()) } returns true
+            coEvery { (this@mockk as NewResolvableSource).resolve(any()) } returns NewResolvableSource.Resource.Manga(
+                manga = SManga.create().apply {
+                    url = "/manga/1"
+                    title = "Title"
+                },
+                chapter = SChapter.create().apply {
+                    url = "/chapter/1"
+                    name = "Chapter 1"
+                },
+            )
+        }
+        val model = DeepLinkScreenModel(
+            query = "https://source.example/chapter/1",
+            sourceManager = mockk { coEvery { getAll() } returns listOf(source) },
+            networkToLocalManga = mockk<NetworkToLocalManga> {
+                coEvery { this@mockk(any<Manga>()) } returns manga
+            },
+            getChapterByUrlAndMangaId = mockk {
+                coEvery { await("/chapter/1", 1L) } returns chapter
+            },
+            updateMangaFromRemote = mockk(),
+        )
+        withTimeout(10.seconds) {
+            model.state.first { it != DeepLinkScreenModel.State.Loading }
+        } shouldBe DeepLinkScreenModel.State.Result(manga, 5L)
+    }
 }
