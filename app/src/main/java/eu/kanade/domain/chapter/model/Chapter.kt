@@ -2,6 +2,8 @@ package eu.kanade.domain.chapter.model
 
 import eu.kanade.tachiyomi.data.database.models.ChapterImpl
 import eu.kanade.tachiyomi.source.model.SChapter
+import mihon.domain.chapter.model.setDetails
+import mihon.domain.chapter.model.toChapterDetails
 import tachiyomi.domain.chapter.model.Chapter
 import eu.kanade.tachiyomi.data.database.models.Chapter as DbChapter
 
@@ -14,6 +16,7 @@ fun Chapter.toSChapter(): SChapter {
         it.chapter_number = chapterNumber.toFloat()
         it.scanlator = scanlator
         it.memo = memo
+        it.setDetails(details)
     }
 }
 
@@ -25,6 +28,7 @@ fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
         chapterNumber = sChapter.chapter_number.toDouble(),
         scanlator = sChapter.scanlator?.ifBlank { null }?.trim(),
         memo = sChapter.memo,
+        details = sChapter.toChapterDetails(),
     )
 }
 

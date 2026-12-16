@@ -1,6 +1,7 @@
 package tachiyomi.domain.chapter.service
 
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -120,12 +121,17 @@ object ChapterRecognition {
             chapters[index].chapterNumber.takeIf { it.isKnown() }?.let(::RecognizedNumber)
                 ?: parseName(names[index].removeRanges(sharedNumbers[index]))
         }
+        // KMK --> volumes the source gave come first, as in Mihon
+        val sourceVolumes = chapters.map { it.details.volume?.takeIf { volume -> volume != ChapterDetails.UNKNOWN_VOLUME } }
+        // KMK <--
         // Only from the name: newer chapters may not be in a volume yet, so neighbours don't tell
-        val volumes = Array(chapters.size) { volume.find(names[it])?.groupValues?.get(1)?.toDouble() }
+        val volumes = Array(chapters.size) {
+            sourceVolumes[it]?.let(::toDouble) ?: volume.find(names[it])?.groupValues?.get(1)?.toDouble()
+        }
 
         fillChapterNumbers(names, chapterNumbers, volumes)
         return chapters.indices.map {
-            ChapterNumbering(volumes[it]?.let(formatter::format), chapterNumbers[it]?.toString())
+            ChapterNumbering(sourceVolumes[it] ?: volumes[it]?.let(formatter::format), chapterNumbers[it]?.toString())
         }
     }
 

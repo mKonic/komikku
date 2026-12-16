@@ -120,7 +120,14 @@ class SyncChaptersWithSource(
         // Recognize chapter numbers, from the whole list since names alone don't always tell.
         val recognizedChapters = preparedChapters
             .zip(ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)) { chapter, numbering ->
-                chapter.copy(chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0)
+                chapter.copy(
+                    chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0,
+                    // KMK --> only an unknown volume is worked out; none stays none
+                    details = chapter.details.copy(
+                        volume = chapter.details.volume?.let { numbering.volume },
+                    ),
+                    // KMK <--
+                )
             }
 
         for (chapter in recognizedChapters) {
@@ -159,6 +166,7 @@ class SyncChaptersWithSource(
                         scanlator = chapter.scanlator,
                         sourceOrder = chapter.sourceOrder,
                         memo = chapter.memo,
+                        details = chapter.details,
                     )
 
                     if (chapter.dateUpload != 0L) {

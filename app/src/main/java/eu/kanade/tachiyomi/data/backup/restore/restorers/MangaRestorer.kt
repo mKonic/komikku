@@ -18,6 +18,7 @@ import tachiyomi.data.manga.MergedMangaMapper
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
 import tachiyomi.domain.manga.interactor.GetMangaByUrlAndSourceId
@@ -296,6 +297,18 @@ class MangaRestorer(
                     chapter.dateUpload,
                     chapter.version,
                     chapter.memo,
+                    // KMK -->
+                    chapter.details.volume,
+                    chapter.details.language,
+                    chapter.details.contentAccess.code.toLong(),
+                    (chapter.details.contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds(),
+                    chapter.details.note,
+                    chapter.details.thumbnail?.url,
+                    chapter.details.thumbnail?.aspectRatio,
+                    chapter.details.stats.views,
+                    chapter.details.stats.likes,
+                    chapter.details.hasMusic,
+                    // KMK <--
                 )
             }
         }

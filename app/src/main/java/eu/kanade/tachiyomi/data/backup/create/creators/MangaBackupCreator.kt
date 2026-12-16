@@ -65,7 +65,8 @@ class MangaBackupCreator(
                     backupChapterMapper(
                         it._id, it.manga_id, it.url, it.name, it.scanlator, it.read, it.bookmark, it.last_page_read,
                         it.chapter_number, it.source_order, it.date_fetch, it.date_upload, it.last_modified_at,
-                        it.version, it.is_syncing, it.memo,
+                        it.version, it.is_syncing, it.memo, it.volume, it.language, it.content_access, it.unlock_at,
+                        it.note, it.thumbnail_url, it.thumbnail_aspect_ratio, it.views, it.likes, it.has_music,
                     )
                 }
             } else {

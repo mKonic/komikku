@@ -2,6 +2,11 @@ package tachiyomi.data.chapter
 
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
+import tachiyomi.domain.chapter.model.ChapterStats
+import tachiyomi.domain.chapter.model.ChapterThumbnail
+import tachiyomi.domain.chapter.model.ContentAccess
+import kotlin.time.Instant
 
 object ChapterMapper {
     fun mapChapter(
@@ -22,6 +27,16 @@ object ChapterMapper {
         @Suppress("UNUSED_PARAMETER")
         isSyncing: Long,
         memo: JsonObject,
+        volume: String?,
+        language: String?,
+        contentAccess: Long,
+        unlockAt: Long?,
+        note: String?,
+        thumbnailUrl: String?,
+        thumbnailAspectRatio: Double?,
+        views: Long?,
+        likes: Long?,
+        hasMusic: Boolean,
     ): Chapter = Chapter(
         id = id,
         mangaId = mangaId,
@@ -38,5 +53,17 @@ object ChapterMapper {
         lastModifiedAt = lastModifiedAt,
         version = version,
         memo = memo,
+        details = ChapterDetails(
+            volume = volume,
+            language = language,
+            contentAccess = ContentAccess.of(contentAccess.toInt(), unlockAt?.let(Instant::fromEpochMilliseconds)),
+            note = note,
+            thumbnail = ChapterThumbnail.of(thumbnailUrl, thumbnailAspectRatio ?: 1.0),
+            stats = ChapterStats(views, likes),
+            hasMusic = hasMusic,
+        ),
     )
 }
+
+internal val ChapterDetails.unlockAtMillis: Long?
+    get() = (contentAccess as? ContentAccess.Scheduled)?.unlockAt?.toEpochMilliseconds()

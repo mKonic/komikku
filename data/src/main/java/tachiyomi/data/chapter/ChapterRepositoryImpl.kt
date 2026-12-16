@@ -33,6 +33,16 @@ class ChapterRepositoryImpl(
                         chapter.dateUpload,
                         chapter.version,
                         chapter.memo,
+                        chapter.details.volume,
+                        chapter.details.language,
+                        chapter.details.contentAccess.code.toLong(),
+                        chapter.details.unlockAtMillis,
+                        chapter.details.note,
+                        chapter.details.thumbnail?.url,
+                        chapter.details.thumbnail?.aspectRatio,
+                        chapter.details.stats.views,
+                        chapter.details.stats.likes,
+                        chapter.details.hasMusic,
                     )
                     val lastInsertId = chaptersQueries.selectLastInsertedRowId().executeAsOne()
                     chapter.copy(id = lastInsertId)
@@ -72,6 +82,21 @@ class ChapterRepositoryImpl(
                     isSyncing = 0,
                     memo = chapterUpdate.memo?.let(MemoColumnAdapter::encode),
                 )
+                chapterUpdate.details?.let { details ->
+                    chaptersQueries.updateDetails(
+                        volume = details.volume,
+                        language = details.language,
+                        contentAccess = details.contentAccess.code.toLong(),
+                        unlockAt = details.unlockAtMillis,
+                        note = details.note,
+                        thumbnailUrl = details.thumbnail?.url,
+                        thumbnailAspectRatio = details.thumbnail?.aspectRatio,
+                        views = details.stats.views,
+                        likes = details.stats.likes,
+                        hasMusic = details.hasMusic,
+                        chapterId = chapterUpdate.id,
+                    )
+                }
             }
         }
     }
@@ -118,6 +143,16 @@ class ChapterRepositoryImpl(
                     chapter.dateUpload,
                     chapter.version,
                     chapter.memo,
+                    chapter.details.volume,
+                    chapter.details.language,
+                    chapter.details.contentAccess.code.toLong(),
+                    chapter.details.unlockAtMillis,
+                    chapter.details.note,
+                    chapter.details.thumbnail?.url,
+                    chapter.details.thumbnail?.aspectRatio,
+                    chapter.details.stats.views,
+                    chapter.details.stats.likes,
+                    chapter.details.hasMusic,
                 )
                 chapter.copy(id = chaptersQueries.selectLastInsertedRowId().executeAsOne())
             }
@@ -139,6 +174,21 @@ class ChapterRepositoryImpl(
                     isSyncing = 0,
                     memo = chapterUpdate.memo?.let(MemoColumnAdapter::encode),
                 )
+                chapterUpdate.details?.let { details ->
+                    chaptersQueries.updateDetails(
+                        volume = details.volume,
+                        language = details.language,
+                        contentAccess = details.contentAccess.code.toLong(),
+                        unlockAt = details.unlockAtMillis,
+                        note = details.note,
+                        thumbnailUrl = details.thumbnail?.url,
+                        thumbnailAspectRatio = details.thumbnail?.aspectRatio,
+                        views = details.stats.views,
+                        likes = details.stats.likes,
+                        hasMusic = details.hasMusic,
+                        chapterId = chapterUpdate.id,
+                    )
+                }
             }
             stored
         }

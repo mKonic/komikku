@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.ShouldUpdateDbChapter
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
+import tachiyomi.domain.chapter.model.ContentAccess
 import tachiyomi.domain.chapter.repository.ChapterRepository
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -180,6 +182,35 @@ class SyncChaptersWithSourceTest {
         )
 
         coVerify { chapterRepository.updateFromRemote(emptyList(), match { it.single().read }, emptyList()) }
+    }
+
+    @Test
+    fun `stores what a tachiyomix 1_7 source tells about a chapter, working out an unknown volume`() = runTest {
+        coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(presentChapter)
+        val locked = sourceChapter("/chapter-3", "Vol. 2 Chapter 3", 3f).apply {
+            contentAccess = SChapter.ContentAccess.Locked
+            note = "Early access"
+        }
+        val unnumbered = sourceChapter("/chapter-4", "Vol. 2 Chapter 4", 4f).apply { volume = null }
+        val updated = sourceChapter(presentChapter.url, presentChapter.name, 1f).apply { language = "en" }
+
+        syncChaptersWithSource.await(listOf(unnumbered, locked, updated), manga, source)
+
+        coVerify {
+            chapterRepository.updateFromRemote(
+                emptyList(),
+                match { added ->
+                    val byUrl = added.associateBy { it.url }
+                    byUrl.getValue("/chapter-3").details == ChapterDetails(
+                        volume = "2",
+                        contentAccess = ContentAccess.Locked,
+                        note = "Early access",
+                    ) &&
+                        byUrl.getValue("/chapter-4").details.volume == null
+                },
+                match { it.single().details == ChapterDetails(language = "en") },
+            )
+        }
     }
 
     private companion object {

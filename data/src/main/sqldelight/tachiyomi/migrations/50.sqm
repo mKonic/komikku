@@ -1,0 +1,11 @@
+-- tachiyomix 1.7 chapter details. Columns, not a rebuild: the access defaults to open (0), as for a source without it
+ALTER TABLE chapters ADD COLUMN volume TEXT;
+ALTER TABLE chapters ADD COLUMN language TEXT;
+ALTER TABLE chapters ADD COLUMN content_access INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE chapters ADD COLUMN unlock_at INTEGER;
+ALTER TABLE chapters ADD COLUMN note TEXT;
+ALTER TABLE chapters ADD COLUMN thumbnail_url TEXT;
+ALTER TABLE chapters ADD COLUMN thumbnail_aspect_ratio REAL;
+ALTER TABLE chapters ADD COLUMN views INTEGER;
+ALTER TABLE chapters ADD COLUMN likes INTEGER;
+ALTER TABLE chapters ADD COLUMN has_music INTEGER NOT NULL DEFAULT 0;

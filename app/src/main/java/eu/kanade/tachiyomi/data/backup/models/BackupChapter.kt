@@ -6,6 +6,11 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
+import tachiyomi.domain.chapter.model.ChapterStats
+import tachiyomi.domain.chapter.model.ChapterThumbnail
+import tachiyomi.domain.chapter.model.ContentAccess
+import kotlin.time.Instant
 
 @Serializable
 class BackupChapter(
@@ -26,6 +31,19 @@ class BackupChapter(
     @ProtoNumber(11) var lastModifiedAt: Long = 0,
     @ProtoNumber(12) var version: Long = 0,
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
+    // KMK --> tachiyomix 1.7 details, at Mihon's numbers so backups stay interchangeable. Mihon's 15 (number) and
+    // 16 (scanlators) are left out: it reads 9 and 3 when they're missing.
+    @ProtoNumber(14) var volume: String? = null,
+    @ProtoNumber(17) var language: String? = null,
+    @ProtoNumber(18) var contentAccess: Int = 0,
+    @ProtoNumber(19) var note: String? = null,
+    @ProtoNumber(20) var unlockAt: Long? = null,
+    @ProtoNumber(21) var thumbnailUrl: String? = null,
+    @ProtoNumber(22) var thumbnailAspectRatio: Double = 1.0,
+    @ProtoNumber(23) var views: Long? = null,
+    @ProtoNumber(24) var likes: Long? = null,
+    @ProtoNumber(25) var hasMusic: Boolean = false,
+    // KMK <--
 ) {
     fun toChapterImpl(): Chapter {
         return Chapter.create().copy(
@@ -42,6 +60,17 @@ class BackupChapter(
             lastModifiedAt = this@BackupChapter.lastModifiedAt,
             version = this@BackupChapter.version,
             memo = MemoColumnAdapter.decode(this@BackupChapter.memo),
+            // KMK -->
+            details = ChapterDetails(
+                volume = volume,
+                language = language,
+                contentAccess = ContentAccess.of(contentAccess, unlockAt?.let(Instant::fromEpochMilliseconds)),
+                note = note,
+                thumbnail = ChapterThumbnail.of(thumbnailUrl, thumbnailAspectRatio),
+                stats = ChapterStats(views, likes),
+                hasMusic = hasMusic,
+            ),
+            // KMK <--
         )
     }
 }
@@ -63,6 +92,18 @@ val backupChapterMapper = {
         version: Long,
         _: Long,
         memo: JsonObject,
+        // KMK -->
+        volume: String?,
+        language: String?,
+        contentAccess: Long,
+        unlockAt: Long?,
+        note: String?,
+        thumbnailUrl: String?,
+        thumbnailAspectRatio: Double?,
+        views: Long?,
+        likes: Long?,
+        hasMusic: Boolean,
+    // KMK <--
     ->
     BackupChapter(
         url = url,
@@ -78,5 +119,17 @@ val backupChapterMapper = {
         lastModifiedAt = lastModifiedAt,
         version = version,
         memo = MemoColumnAdapter.encode(memo),
+        // KMK -->
+        volume = volume,
+        language = language,
+        contentAccess = contentAccess.toInt(),
+        unlockAt = unlockAt,
+        note = note,
+        thumbnailUrl = thumbnailUrl,
+        thumbnailAspectRatio = thumbnailAspectRatio ?: 1.0,
+        views = views,
+        likes = likes,
+        hasMusic = hasMusic,
+        // KMK <--
     )
 }

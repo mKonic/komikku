@@ -17,6 +17,8 @@ data class ChapterUpdate(
     val scanlator: String? = null,
     val version: Long? = null,
     val memo: JsonObject? = null,
+    /** Written as a whole, so a detail the source no longer gives is cleared. */
+    val details: ChapterDetails? = null,
 )
 
 fun Chapter.toChapterUpdate(): ChapterUpdate {
@@ -35,5 +37,6 @@ fun Chapter.toChapterUpdate(): ChapterUpdate {
         scanlator,
         version,
         memo,
+        details,
     )
 }
