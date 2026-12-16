@@ -4,6 +4,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,16 +18,21 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.download.model.Download
 import me.saket.swipe.SwipeableActionsBox
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -68,6 +74,13 @@ fun MangaChapterListItem(
     onDownloadClick: ((ChapterDownloadAction) -> Unit)?,
     onChapterSwipe: (LibraryPreferences.ChapterSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    // KMK -->
+    /** A chapter thumbnail or the cover, for Coil; `null` for none. */
+    thumbnail: Any? = null,
+    /** Shown when [thumbnail] fails to load, like the cover for a chapter thumbnail. */
+    thumbnailFallback: Any? = null,
+    thumbnailRatio: Float = 1f,
+    // KMK <--
 ) {
     // KMK -->
     val swipeBackground = MaterialTheme.colorScheme.primaryContainer
@@ -109,10 +122,35 @@ fun MangaChapterListItem(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                .padding(
+                    start = 16.dp,
+                    top = if (thumbnail != null) 4.dp else 12.dp,
+                    end = 8.dp,
+                    bottom = if (thumbnail != null) 4.dp else 12.dp,
+                ),
         ) {
+            // KMK -->
+            if (thumbnail != null) {
+                var thumbnailFailed by remember(thumbnail) { mutableStateOf(false) }
+                AsyncImage(
+                    model = if (thumbnailFailed) thumbnailFallback else thumbnail,
+                    onError = { if (thumbnailFallback != null) thumbnailFailed = true },
+                    placeholder = ColorPainter(Color(0x1F888888)),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .align(Alignment.CenterVertically)
+                        .padding(end = 12.dp)
+                        .height(60.dp)
+                        .aspectRatio(thumbnailRatio)
+                        .clip(MaterialTheme.shapes.extraSmall),
+                )
+            }
+            // KMK <--
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .align(Alignment.CenterVertically),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(

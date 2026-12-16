@@ -56,14 +56,15 @@ import java.io.IOException
  */
 class MangaCoverFetcher(
     // KMK -->
-    private val mangaCover: MangaCover,
-    private val url: String? = mangaCover.url,
+    /** `null` for an image that isn't a cover, like a chapter thumbnail: it gets no colours. */
+    private val mangaCover: MangaCover?,
+    private val url: String? = mangaCover?.url,
     // private val url: String?,
     // KMK <--
     private val isLibraryManga: Boolean,
     private val options: Options,
-    private val coverFileLazy: Lazy<File?>,
-    private val customCoverFileLazy: Lazy<File>,
+    private val coverFileLazy: Lazy<File?> = lazy { null },
+    private val customCoverFileLazy: Lazy<File?> = lazy { null },
     private val diskCacheKeyLazy: Lazy<String>,
     // KMK --> resolved when the fetch runs, since sources only exist once extensions load
     private val getSource: suspend () -> HttpSource?,
@@ -98,7 +99,7 @@ class MangaCoverFetcher(
         val useCustomCover = options.extras.getOrDefault(USE_CUSTOM_COVER_KEY)
         if (useCustomCover && isLibraryManga) {
             val customCoverFile = customCoverFileLazy.value
-            if (customCoverFile.exists()) {
+            if (customCoverFile?.exists() == true) {
                 return fileLoader(customCoverFile)
             }
         }
@@ -358,13 +359,13 @@ class MangaCoverFetcher(
      *  never copied. The source must be independent from Coil's; it is closed after use.
      */
     private fun setRatioAndColorsInScope(
-        mangaCover: MangaCover,
+        mangaCover: MangaCover?,
         ogFile: File? = null,
         onlyFavorite: Boolean = !themeCoverBased,
         force: Boolean = false,
         openSource: (() -> BufferedSource)? = null,
     ) {
-        if (!preloadLibraryColor) return
+        if (!preloadLibraryColor || mangaCover == null) return
         // Runs for every displayed cover and most already have their colours: decide here, before any copy
         if (!mangaCover.isMangaFavorite) {
             with(MangaCoverMetadata) { mangaCover.remove() }
@@ -393,7 +394,7 @@ class MangaCoverFetcher(
     }
 
     /** [setRatioAndColorsInScope] reading the cover through a new handle on [snapshot]'s file, not Coil's. */
-    private fun setRatioAndColorsInScope(mangaCover: MangaCover, snapshot: DiskCache.Snapshot) {
+    private fun setRatioAndColorsInScope(mangaCover: MangaCover?, snapshot: DiskCache.Snapshot) {
         setRatioAndColorsInScope(mangaCover) { snapshot.toImageSource().source() }
     }
     // KMK <--
@@ -454,6 +455,28 @@ class MangaCoverFetcher(
         }
     }
 
+    // KMK -->
+    class ChapterThumbnailFactory(
+        private val callFactoryLazy: Lazy<Call.Factory>,
+    ) : Fetcher.Factory<ChapterThumbnailImage> {
+
+        private val sourceManager: SourceManager by injectLazy()
+
+        override fun create(data: ChapterThumbnailImage, options: Options, imageLoader: ImageLoader): Fetcher {
+            return MangaCoverFetcher(
+                mangaCover = null,
+                url = data.url,
+                isLibraryManga = false,
+                options = options,
+                diskCacheKeyLazy = lazy { imageLoader.components.key(data, options)!! },
+                getSource = { sourceManager.get(data.sourceId) as? HttpSource },
+                callFactoryLazy = callFactoryLazy,
+                imageLoader = imageLoader,
+            )
+        }
+    }
+    // KMK <--
+
     companion object {
         val USE_CUSTOM_COVER_KEY = Extras.Key(true)
 
@@ -465,3 +488,8 @@ class MangaCoverFetcher(
         private val concurrentRequests = DeDupeConcurrentRequests<FetchResult>()
     }
 }
+
+// KMK -->
+/** A chapter's thumbnail, fetched with its source's headers like a cover. */
+data class ChapterThumbnailImage(val sourceId: Long, val url: String)
+// KMK <--

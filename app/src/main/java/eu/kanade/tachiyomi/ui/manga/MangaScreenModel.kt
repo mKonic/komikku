@@ -1713,6 +1713,14 @@ class MangaScreenModel(
         }
     }
 
+    fun setChapterThumbnail(enabled: Boolean) {
+        val manga = successState?.manga ?: return
+
+        screenModelScope.launchNonCancellable {
+            setMangaChapterFlags.awaitSetChapterThumbnail(manga, if (enabled) Manga.CHAPTER_THUMBNAIL_MASK else 0L)
+        }
+    }
+
     /**
      * Sets the sorting method and requests an UI update.
      * @param sort the sorting mode.
@@ -2088,6 +2096,13 @@ class MangaScreenModel(
             val isAnySelected by lazy {
                 chapters.fastAny { it.selected }
             }
+
+            // KMK --> the middle of the source's thumbnail ratios, so one odd thumbnail doesn't set every row
+            val chapterThumbnailRatio by lazy {
+                val ratios = chapters.mapNotNull { it.chapter.details.thumbnail?.aspectRatio }.sorted()
+                ratios.getOrNull(ratios.size / 2)?.coerceIn(0.5, 2.0)?.toFloat() ?: 1f
+            }
+            // KMK <--
 
             // Chapter numbers that exist on the source whatever the read/downloaded/bookmarked
             // filters hide, so a filtered-out chapter is never counted as missing.

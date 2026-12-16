@@ -83,6 +83,7 @@ import eu.kanade.presentation.manga.components.PagePreviews
 import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
 import eu.kanade.presentation.util.formatChapterNumber
+import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
@@ -116,6 +117,7 @@ import tachiyomi.domain.chapter.service.missingChaptersCount
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -804,6 +806,9 @@ private fun MangaScreenSmallImpl(
                         onDownloadChapter = onDownloadChapter,
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
+                        // KMK -->
+                        thumbnailRatio = state.chapterThumbnailRatio,
+                        // KMK <--
                     )
                 }
             }
@@ -1243,6 +1248,9 @@ private fun MangaScreenLargeImpl(
                                 onDownloadChapter = onDownloadChapter,
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
+                                // KMK -->
+                                thumbnailRatio = state.chapterThumbnailRatio,
+                                // KMK <--
                             )
                         }
                     }
@@ -1308,6 +1316,9 @@ private fun LazyListScope.sharedChapterItems(
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
+    // KMK -->
+    thumbnailRatio: Float,
+    // KMK <--
 ) {
     items(
         items = chapters,
@@ -1365,6 +1376,17 @@ private fun LazyListScope.sharedChapterItems(
                     // SY -->
                     sourceName = item.sourceName,
                     // SY <--
+                    // KMK -->
+                    thumbnail = if (manga.showChapterThumbnail) {
+                        item.chapter.details.thumbnail
+                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
+                            ?: manga.asMangaCover()
+                    } else {
+                        null
+                    },
+                    thumbnailFallback = manga.asMangaCover().takeIf { item.chapter.details.thumbnail != null },
+                    thumbnailRatio = thumbnailRatio,
+                    // KMK <--
                     read = item.chapter.read,
                     bookmark = item.chapter.bookmark,
                     selected = item.selected,
