@@ -48,7 +48,7 @@ data class StubSource(
 
     companion object {
         fun from(source: Source): StubSource {
-            return StubSource(id = source.id, lang = source.lang, name = source.name)
+            return StubSource(id = source.id, lang = source.legacyLang, name = source.name)
         }
     }
 }

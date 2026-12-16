@@ -39,6 +39,7 @@ import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -264,7 +265,7 @@ class MigrationListScreenModel(
             // would crash the app. The source only counts as not found, so log the Error's stack trace.
         } catch (e: Throwable) {
             if (e is Error) {
-                xLogE("Migration search failed in ${source.name} (${source.lang}, ${source.id})", e)
+                xLogE("Migration search failed in ${source.name} (${source.legacyLang}, ${source.id})", e)
             }
             // KMK <--
             null

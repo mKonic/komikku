@@ -115,6 +115,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -689,7 +690,7 @@ class MangaScreen(
             // the app when opening the title, sharing it or opening it in WebView
         } catch (e: Throwable) {
             if (e is Error) {
-                xLogE("Failed to get the URL of ${manga.title} from ${source.name} (${source.lang}, ${source.id})", e)
+                xLogE("Failed to get the URL of ${manga.title} from ${source.name} (${source.legacyLang}, ${source.id})", e)
             }
             // KMK <--
             null

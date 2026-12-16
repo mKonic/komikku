@@ -119,6 +119,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.GetTracksPerManga
@@ -817,7 +818,7 @@ class LibraryScreenModel(
                         false
                     },
                     sourceLanguage = if (preferences.languageBadge) {
-                        sourceManager.getOrStub(manga.manga.source).lang
+                        sourceManager.getOrStub(manga.manga.source).legacyLang
                     } else {
                         ""
                     },
@@ -826,7 +827,7 @@ class LibraryScreenModel(
                     source = if (preferences.sourceBadge) {
                         DomainSource(
                             source.id,
-                            source.lang,
+                            source.legacyLang,
                             source.name,
                             supportsLatest = false,
                             isStub = source is StubSource,

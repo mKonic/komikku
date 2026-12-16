@@ -48,6 +48,7 @@ import exh.source.DelegatedHttpSource
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import rx.Observable
+import tachiyomi.domain.source.model.legacyLang
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -62,7 +63,7 @@ class MangaDex(delegate: HttpSource, val context: Context) :
     LoginSource,
     RandomMangaSource,
     NamespaceSource {
-    override val lang: String = delegate.lang
+    override val lang: String = delegate.legacyLang
 
     // KMK -->
     private val dexLang by lazy { MdLang.dexLang(lang) }

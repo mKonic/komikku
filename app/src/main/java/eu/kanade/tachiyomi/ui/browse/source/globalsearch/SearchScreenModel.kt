@@ -35,6 +35,7 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
@@ -87,7 +88,7 @@ abstract class SearchScreenModel(
         get() = id in pinnedSourceIds
 
     private val Source.sortName: String
-        get() = sourceSortNames.getOrPut(this) { "${name.lowercase()} ($lang)" }
+        get() = sourceSortNames.getOrPut(this) { "${name.lowercase()} ($legacyLang)" }
 
     private var lastQuery: String? = null
     private var lastSourceFilter: SourceFilter? = null
@@ -132,7 +133,7 @@ abstract class SearchScreenModel(
 
     open fun getEnabledSources(): List<Source> {
         return sourceManager.peekVisibleSources()
-            .filter { (it.lang in enabledLanguages || it.isLocal()) && it.id !in disabledSourceIds }
+            .filter { (it.legacyLang in enabledLanguages || it.isLocal()) && it.id !in disabledSourceIds }
             .sortedWith(
                 compareBy(
                     { !it.isPinned },
@@ -274,7 +275,7 @@ abstract class SearchScreenModel(
                         // Only its message is shown, so log its stack trace, which the crash it used to cause kept.
                         if (e is Error) {
                             this@SearchScreenModel.xLogE(
-                                "Search failed in ${source.name} (${source.lang}, ${source.id})",
+                                "Search failed in ${source.name} (${source.legacyLang}, ${source.id})",
                                 e,
                             )
                         }

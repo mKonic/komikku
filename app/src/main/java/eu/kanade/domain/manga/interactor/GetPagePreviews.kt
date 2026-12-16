@@ -10,6 +10,7 @@ import exh.log.xLogE
 import exh.source.getMainSource
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 
 class GetPagePreviews(
     private val pagePreviewCache: PagePreviewCache,
@@ -41,7 +42,7 @@ class GetPagePreviews(
             // app. Only its message is shown, so log its stack trace.
         } catch (e: Throwable) {
             if (e is Error) {
-                xLogE("Page previews failed in ${source.name} (${source.lang}, ${source.id})", e)
+                xLogE("Page previews failed in ${source.name} (${source.legacyLang}, ${source.id})", e)
             }
             // KMK <--
             Result.Error(e)

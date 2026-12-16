@@ -30,6 +30,7 @@ import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
 import tachiyomi.domain.manga.interactor.GetSearchMetadata
 import tachiyomi.domain.manga.interactor.InsertFlatMetadata
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -157,22 +158,22 @@ object DebugFunctions {
     fun clearSavedSearches() = runBlocking { handler.await { saved_searchQueries.deleteAll() } }
 
     suspend fun listAllSources() = sourceManager.getAll().joinToString("\n") {
-        "${it.id}: ${it.name} (${it.lang.uppercase()})"
+        "${it.id}: ${it.name} (${it.legacyLang.uppercase()})"
     }
 
     suspend fun listAllSourcesClassName() = sourceManager.getAll().joinToString("\n") {
-        "${it::class.qualifiedName}: ${it.name} (${it.lang.uppercase()})"
+        "${it::class.qualifiedName}: ${it.name} (${it.legacyLang.uppercase()})"
     }
 
     suspend fun listVisibleSources() = sourceManager.getVisibleSources().joinToString("\n") {
-        "${it.id}: ${it.name} (${it.lang.uppercase()})"
+        "${it.id}: ${it.name} (${it.legacyLang.uppercase()})"
     }
 
     suspend fun listAllHttpSources() = sourceManager.getOnlineSources().joinToString("\n") {
-        "${it.id}: ${it.name} (${it.lang.uppercase()})"
+        "${it.id}: ${it.name} (${it.legacyLang.uppercase()})"
     }
     suspend fun listVisibleHttpSources() = sourceManager.getVisibleOnlineSources().joinToString("\n") {
-        "${it.id}: ${it.name} (${it.lang.uppercase()})"
+        "${it.id}: ${it.name} (${it.legacyLang.uppercase()})"
     }
 
     fun convertAllEhentaiGalleriesToExhentai() = convertSources(EH_SOURCE_ID, EXH_SOURCE_ID)

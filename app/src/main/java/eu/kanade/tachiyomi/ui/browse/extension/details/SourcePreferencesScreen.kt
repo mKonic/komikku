@@ -42,6 +42,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncognito
 import exh.log.xLogE
 import exh.source.EnhancedHttpSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -165,7 +166,7 @@ class SourcePreferencesFragment : PreferenceFragmentCompat() {
             } catch (e: Throwable) {
                 // An extension that fails to build its settings (an Error such as TODO(), a class missing from the app)
                 // would crash the app. Show its error instead, without the settings it added before failing.
-                xLogE("Failed to set up the settings of ${source.name} (${source.lang}, ${source.id})", e)
+                xLogE("Failed to set up the settings of ${source.name} (${source.legacyLang}, ${source.id})", e)
                 requireContext().toast(with(requireContext()) { e.formattedMessage })
                 sourceScreen.removeAll()
             }

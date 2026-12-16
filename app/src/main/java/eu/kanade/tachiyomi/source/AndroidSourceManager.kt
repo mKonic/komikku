@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import tachiyomi.domain.manga.interactor.GetMergedReferencesById
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.repository.StubSourceRepository
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.LocalSource
@@ -214,7 +215,7 @@ class AndroidSourceManager(
                 "Removing blacklisted source: (id: %s, name: %s, lang: %s)!",
                 id,
                 name,
-                lang,
+                legacyLang,
             )
             null
         } else {

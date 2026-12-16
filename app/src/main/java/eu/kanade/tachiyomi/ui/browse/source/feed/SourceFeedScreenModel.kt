@@ -64,6 +64,7 @@ import tachiyomi.domain.source.model.EXHSavedSearch
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
 import tachiyomi.domain.source.model.StubSource
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -247,7 +248,7 @@ open class SourceFeedScreenModel(
                         if (e is CancellationException) throw e
                         if (e is Error) {
                             this@SourceFeedScreenModel.xLogE(
-                                "Feed failed in ${source.name} (${source.lang}, ${source.id})",
+                                "Feed failed in ${source.name} (${source.legacyLang}, ${source.id})",
                                 e,
                             )
                         }

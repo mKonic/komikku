@@ -69,6 +69,7 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.model.Source
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -452,11 +453,11 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                 .asSequence()
                 .filterIsInstance<CatalogueSource>()
                 .filterNot { it.isLocalOrStub() }
-                .filter { it.lang in languages }
+                .filter { it.legacyLang in languages }
                 .map {
                     val source = Source(
                         id = it.id,
-                        lang = it.lang,
+                        lang = it.legacyLang,
                         name = it.name,
                         supportsLatest = false,
                         isStub = false,

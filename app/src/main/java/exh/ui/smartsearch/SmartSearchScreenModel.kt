@@ -9,6 +9,7 @@ import mihon.feature.migration.list.search.SmartSourceSearchEngine
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -45,7 +46,7 @@ class SmartSearchScreenModel(
                     // Only a generic error is shown, so log an Error's stack trace
                     if (e is Error) {
                         this@SmartSearchScreenModel.xLogE(
-                            "Smart search failed in ${source.name} (${source.lang}, ${source.id})",
+                            "Smart search failed in ${source.name} (${source.legacyLang}, ${source.id})",
                             e,
                         )
                     }

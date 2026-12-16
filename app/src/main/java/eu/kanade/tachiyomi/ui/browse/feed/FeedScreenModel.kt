@@ -48,6 +48,7 @@ import tachiyomi.domain.source.interactor.InsertFeedSavedSearch
 import tachiyomi.domain.source.interactor.ReorderFeed
 import tachiyomi.domain.source.model.FeedSavedSearch
 import tachiyomi.domain.source.model.SavedSearch
+import tachiyomi.domain.source.model.legacyLang
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -194,9 +195,9 @@ open class FeedScreenModel(
             .mapNotNull { it.toLongOrNull() }
 
         val list = sourceManager.getVisibleSources()
-            .filter { it.lang in languages }
+            .filter { it.legacyLang in languages }
             .filterNot { it.id in disabledSources }
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.lang}) ${it.name}" })
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { "(${it.legacyLang}) ${it.name}" })
 
         return list.sortedBy { it.id.toString() !in pinnedSources }.toImmutableList()
     }
@@ -257,7 +258,7 @@ open class FeedScreenModel(
             if (savedSearch != null) {
                 source?.name ?: feed.source.toString()
             } else {
-                LocaleHelper.getLocalizedDisplayName(source?.lang)
+                LocaleHelper.getLocalizedDisplayName(source?.legacyLang)
             },
             results,
         )
@@ -304,7 +305,7 @@ open class FeedScreenModel(
                     } catch (e: Throwable) {
                         if (e is Error) {
                             this@FeedScreenModel.xLogE(
-                                "Feed failed in ${itemUI.source?.name} (${itemUI.source?.lang}, ${itemUI.source?.id})",
+                                "Feed failed in ${itemUI.source?.name} (${itemUI.source?.legacyLang}, ${itemUI.source?.id})",
                                 e,
                             )
                         }
