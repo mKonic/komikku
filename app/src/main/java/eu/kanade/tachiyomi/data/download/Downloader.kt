@@ -21,7 +21,6 @@ import exh.source.MERGED_SOURCE_ID
 import exh.source.isEhBasedSource
 import exh.util.DataSaver
 import exh.util.DataSaver.Companion.getImage
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -310,7 +309,11 @@ class Downloader internal constructor(
                 }
             }
         } catch (e: Throwable) {
-            if (e is CancellationException) throw e
+            // KMK -->
+            // Rethrows only when this job itself was cancelled; an extension's own
+            // CancellationException fails this download like any other error below.
+            ensureActive()
+            // KMK <--
             synchronized(DownloadJob.session.lock) {
                 if (downloaderJob !== owner || !owner.isActive) return@launchIO
                 logcat(LogPriority.ERROR, e)
@@ -469,8 +472,9 @@ class Downloader internal constructor(
                         try {
                             page.imageUrl = download.source.getImageUrl(page)
                         } catch (e: Throwable) {
-                            // A pause cancels this; recording it as a page error would fail the chapter.
-                            if (e is CancellationException) throw e
+                            // A pause cancels this; recording it as a page error would fail the chapter. An
+                            // extension's own CancellationException is a page error like any other.
+                            currentCoroutineContext().ensureActive()
                             page.status = Page.State.Error(e)
                         }
                     }
@@ -518,7 +522,11 @@ class Downloader internal constructor(
 
             download.status = Download.State.DOWNLOADED
         } catch (error: Throwable) {
-            if (error is CancellationException) throw error
+            // KMK -->
+            // Rethrows only when this job itself was cancelled; an extension's own
+            // CancellationException marks the chapter as an error below.
+            currentCoroutineContext().ensureActive()
+            // KMK <--
             // If the page list threw, it will resume here
             logcat(LogPriority.ERROR, error)
             download.status = Download.State.ERROR
@@ -564,9 +572,11 @@ class Downloader internal constructor(
             page.progress = 100
             page.status = Page.State.Ready
         } catch (e: Throwable) {
-            if (e is CancellationException) throw e
-            // A cancelled image call fails its read with an IOException
+            // KMK -->
+            // Rethrows only when this job itself was cancelled; an extension's own
+            // CancellationException marks this page as an error below.
             currentCoroutineContext().ensureActive()
+            // KMK <--
             // Mark this page as error and allow to download the remaining
             page.progress = 0
             page.status = Page.State.Error(e)
