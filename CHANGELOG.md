@@ -11,7 +11,11 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+### Changed
+- The library update's "skip completed" restriction also skips cancelled entries.
+
 ### Improved
+- What's new, What's coming and the update screen open and scroll smoothly however long the release notes are.
 - Global search over hundreds of sources no longer pins the CPU or freezes: results are added in batches, sorted once
   per batch, instead of re-sorting the whole list for every source on every IO thread.
 - Tablet sheets fade out before closing and fit screens narrower than their usual width.
@@ -33,6 +37,28 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - The cleared-cache, database-entry and new-chapter counts use singular forms where they apply.
 - The CBZ password field's eye icon showed the current state instead of what a tap does.
 - A setting slider over a single value crashed.
+- An extension that throws an internal error (instead of a network one) shows as failed in browse, feeds, global
+  search, migration and the entry screen instead of crashing the app.
+- An extension cancelling its own request silently stopped a download, merge or migration; it now fails that item.
+- Switching the global search source filter while results were arriving dropped the ones still queued.
+- What's new from the just-updated dialog never opened if the screen rotated or the theme changed while it loaded.
+- An uninstalled MangaDex, NHentai or other delegated extension kept counting as installed until a restart.
+- Two pages with the same image could fail to open in the reader ("file not found") when downloaded at once, and a
+  page evicted from the chapter cache as it opened in the long strip reader now loads again by itself.
+- Local source: Order by date sorted by title.
+- Restoring a backup lost when entries were added to the library, which sync relies on.
+- Saving a combined double page ignored "Save pages into separate folders".
+- A chapter downloaded for a source sharing its folder with another (an obsolete copy of the same extension) only
+  showed as downloaded after a restart.
+- A long status or source name pushed the entry header's row off screen.
+- Closing a WebView left its other open windows running.
+- Opening an entry from the duplicates sheet left the sheet open over it.
+- The page previews row was fetched even when its row count was set to 0.
+- E-Hentai favourites sync and recommendation search could stop when the screen turned off: they never actually held
+  their wake lock.
+
+### Removed
+- Mullvad DNS over HTTPS, which Mullvad shut down; anyone using it goes back to no DNS over HTTPS.
 
 ## [v1.20.0] - 2026-12-07
 ### Added
