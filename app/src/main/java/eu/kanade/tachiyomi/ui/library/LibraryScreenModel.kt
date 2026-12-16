@@ -1664,6 +1664,8 @@ class LibraryScreenModel(
         SManga.LICENSED.toLong() to (MR.strings.licensed to 4L),
         SManga.ON_HIATUS.toLong() to (MR.strings.on_hiatus to 5L),
         SManga.CANCELLED.toLong() to (MR.strings.cancelled to 6L),
+        SManga.DROPPED.toLong() to (MR.strings.dropped to 7L),
+        SManga.UPCOMING.toLong() to (MR.strings.upcoming to 8L),
     )
     // KMK <--
 

@@ -28,6 +28,8 @@ class StatusFilter(context: Context) : Filter.Select<String>(
         context.stringResource(MR.strings.publishing_finished),
         context.stringResource(MR.strings.cancelled),
         context.stringResource(MR.strings.on_hiatus),
+        context.stringResource(MR.strings.dropped),
+        context.stringResource(MR.strings.upcoming),
     ),
 ) {
     companion object {
@@ -44,6 +46,8 @@ class StatusFilter(context: Context) : Filter.Select<String>(
             SManga.PUBLISHING_FINISHED,
             SManga.CANCELLED,
             SManga.ON_HIATUS,
+            SManga.DROPPED,
+            SManga.UPCOMING,
         )
 
         fun statusFor(selectedIndex: Int): Int = STATUSES.getOrElse(selectedIndex) { ANY }

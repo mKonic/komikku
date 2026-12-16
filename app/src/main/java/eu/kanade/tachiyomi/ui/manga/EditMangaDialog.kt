@@ -610,6 +610,8 @@ private val StatusLabels = listOf(
     MR.strings.publishing_finished,
     MR.strings.cancelled,
     MR.strings.on_hiatus,
+    MR.strings.dropped,
+    MR.strings.upcoming,
 )
 
 private fun Long.toStatusIndex(): Int = when (toInt()) {
@@ -620,6 +622,8 @@ private fun Long.toStatusIndex(): Int = when (toInt()) {
     SManga.PUBLISHING_FINISHED, 61 -> 4
     SManga.CANCELLED, 62 -> 5
     SManga.ON_HIATUS, 63 -> 6
+    SManga.DROPPED -> 7
+    SManga.UPCOMING -> 8
     else -> 0
 }
 
@@ -630,5 +634,7 @@ private fun Int.toStatus(): Int? = when (this) {
     4 -> SManga.PUBLISHING_FINISHED
     5 -> SManga.CANCELLED
     6 -> SManga.ON_HIATUS
+    7 -> SManga.DROPPED
+    8 -> SManga.UPCOMING
     else -> null
 }
