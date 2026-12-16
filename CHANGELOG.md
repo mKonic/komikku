@@ -14,6 +14,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Browse settings: the highest content rating extensions may show, for extensions that support it. Raising it asks
   to unlock the app.
+- Chapter thumbnails, turned on per entry in the chapter settings' Display tab: the chapter's own picture when its
+  source gives one, the cover otherwise.
+- The statuses Dropped and Upcoming, for sources that give them.
 
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
