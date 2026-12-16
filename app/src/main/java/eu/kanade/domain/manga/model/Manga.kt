@@ -65,7 +65,7 @@ fun Manga.copyFrom(other: SManga): Manga {
     val thumbnailUrl = other.thumbnail_url ?: ogThumbnailUrl
     val description = other.description ?: ogDescription
     val genres = if (other.genre != null) {
-        other.getGenres()
+        other.genres.ifEmpty { null }
     } else {
         ogGenre
     }

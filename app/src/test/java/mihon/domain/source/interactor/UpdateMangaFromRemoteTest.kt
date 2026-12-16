@@ -5,6 +5,7 @@ import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import io.kotest.matchers.shouldBe
@@ -60,7 +61,7 @@ class UpdateMangaFromRemoteTest {
     fun `update without details keeps the source cover URL and the cover cache`() = runBlocking<Unit> {
         // Like a source that skips the details request: it hands back the SManga it was given
         val source = mockk<Source> {
-            coEvery { getMangaUpdate(any(), any(), false, true) } answers { SMangaUpdate(firstArg(), secondArg()) }
+            coEvery { getMangaUpdate(any(), any(), false, true) } answers { SMangaUpdate(firstArg<SManga>(), secondArg<List<SChapter>>()) }
         }
 
         updateMangaFromRemote(source, manga, fetchDetails = false, fetchChapters = true).isSuccess shouldBe true
@@ -79,7 +80,7 @@ class UpdateMangaFromRemoteTest {
                     title = "Title"
                     thumbnail_url = NEW_SOURCE_URL
                 }
-                SMangaUpdate(details, secondArg())
+                SMangaUpdate(details, secondArg<List<SChapter>>())
             }
         }
 

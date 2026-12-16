@@ -127,7 +127,7 @@ object LibraryScenario : StressScenario {
         val added = Injekt.get<NetworkToLocalManga>()(titles).filterNot { it.favorite }
         added.forEachIndexed { index, manga ->
             val update = source.getMangaUpdate(manga.toSManga(), emptyList(), fetchDetails = false, fetchChapters = true)
-            syncChapters.await(update.chapters, manga, source)
+            syncChapters.await(update.chapters(), manga, source)
             updateManga.awaitUpdateFavorite(manga.id, true)
             if (index % 25 == 0) context.alive()
         }

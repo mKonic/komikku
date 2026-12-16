@@ -1,6 +1,7 @@
 package mihon.domain.manga.model
 
 import eu.kanade.tachiyomi.source.model.SManga
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.domain.manga.model.Manga
 
 fun SManga.toDomainManga(sourceId: Long): Manga {
@@ -11,7 +12,7 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         ogArtist = artist,
         ogAuthor = author,
         ogDescription = description,
-        ogGenre = getGenres(),
+        ogGenre = genres.ifEmpty { null },
         ogStatus = status.toLong(),
         ogThumbnailUrl = thumbnail_url,
         // SY <--
@@ -20,4 +21,18 @@ fun SManga.toDomainManga(sourceId: Long): Manga {
         memo = memo,
         source = sourceId,
     )
+}
+
+fun SManga.ContentRating.toDomain(): ContentRating = when (this) {
+    SManga.ContentRating.Everyone -> ContentRating.Everyone
+    SManga.ContentRating.Teen -> ContentRating.Teen
+    SManga.ContentRating.Mature -> ContentRating.Mature
+    SManga.ContentRating.Adults -> ContentRating.Adults
+}
+
+fun ContentRating.toSManga(): SManga.ContentRating = when (this) {
+    ContentRating.Everyone -> SManga.ContentRating.Everyone
+    ContentRating.Teen -> SManga.ContentRating.Teen
+    ContentRating.Mature -> SManga.ContentRating.Mature
+    ContentRating.Adults -> SManga.ContentRating.Adults
 }

@@ -583,7 +583,7 @@ class LocalSource(
                     author = manga.author,
                     artist = manga.artist,
                     description = manga.description,
-                    genres = manga.getGenres().orEmpty(),
+                    genres = manga.genres,
                     status = manga.status,
                 )
             }

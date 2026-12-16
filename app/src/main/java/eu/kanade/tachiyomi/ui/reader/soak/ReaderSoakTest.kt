@@ -150,7 +150,7 @@ object ReaderSoakTest {
                 fetchDetails = false,
                 fetchChapters = true,
             )
-            syncChapters.await(update.chapters, manga, source)
+            syncChapters.await(update.chapters(), manga, source)
             updateManga.awaitUpdateFavorite(manga.id, true)
         }
         withUIContext { context.toast("Soak test: added $added local series") }

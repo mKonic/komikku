@@ -2,20 +2,16 @@
 
 package eu.kanade.tachiyomi.data.database.models
 
-import kotlinx.serialization.json.JsonObject
-import mihon.core.common.extensions.EMPTY
+import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.model.SChapterImpl
 
-class ChapterImpl : Chapter {
+// The source fields come from SChapterImpl, so chapter_number and scanlator stay backed by number and scanlators the
+// way an extension expects (tachiyomix 1.7)
+class ChapterImpl : Chapter, SChapter by SChapterImpl().apply({ number = "0" }) {
 
     override var id: Long? = null
 
     override var manga_id: Long? = null
-
-    override lateinit var url: String
-
-    override lateinit var name: String
-
-    override var scanlator: String? = null
 
     override var read: Boolean = false
 
@@ -25,17 +21,11 @@ class ChapterImpl : Chapter {
 
     override var date_fetch: Long = 0
 
-    override var date_upload: Long = 0
-
-    override var chapter_number: Float = 0f
-
     override var source_order: Int = 0
 
     override var last_modified: Long = 0
 
     override var version: Long = 0
-
-    override var memo: JsonObject = JsonObject.EMPTY
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

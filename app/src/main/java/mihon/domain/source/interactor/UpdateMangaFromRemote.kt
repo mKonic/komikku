@@ -10,6 +10,8 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.all.EHentai
 import eu.kanade.tachiyomi.source.online.all.MergedSource
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import logcat.LogPriority
 import mihon.domain.source.models.RemoteMangaUpdate
 import tachiyomi.core.common.util.lang.withIOContext
@@ -100,9 +102,9 @@ class UpdateMangaFromRemote(
         return try {
             val chapters = chapterRepository.getChapterByMangaId(manga.id)
                 .sortedBy { it.sourceOrder }
-            val update = withIOContext {
+            val (remoteManga, remoteChapters) = withIOContext {
                 // SY -->
-                if (source is EHentai) {
+                val update = if (source is EHentai) {
                     source.getMangaUpdate(
                         manga = manga.toSManga(),
                         chapters = chapters.map(Chapter::toSChapter),
@@ -119,16 +121,21 @@ class UpdateMangaFromRemote(
                         fetchChapters = fetchChapters,
                     )
                 }
+                // tachiyomix 1.7: the details and chapters are fetched as they are read, so together
+                coroutineScope {
+                    val sourceChapters = async { update.chapters() }
+                    update.manga() to sourceChapters.await()
+                }
             }
             // KMK -->
             val updateResult = withIOContext {
                 // KMK <--
-                awaitUpdateFromSource(manga, update.manga, fetchDetails, manualFetch)
+                awaitUpdateFromSource(manga, remoteManga, fetchDetails, manualFetch)
                 // SY -->
                 val newChapters = if (source is MergedSource) {
                     source.fetchChaptersAndSync(manga, downloadChapters = manualFetch)
                     // KMK -->
-                } else if (!fetchChapters && update.chapters.isEmpty()) {
+                } else if (!fetchChapters && remoteChapters.isEmpty()) {
                     // Chapters weren't fetched, so these are the manga's DB chapters, not the source's: none means
                     // the manga hasn't fetched any yet, not that the source has none. Syncing them would only throw
                     // NoChaptersException after the details above were saved.
@@ -137,7 +144,7 @@ class UpdateMangaFromRemote(
                 } else {
                     // SY <--
                     syncChaptersWithSource.await(
-                        rawSourceChapters = update.chapters,
+                        rawSourceChapters = remoteChapters,
                         manga = manga,
                         source = source,
                         manualFetch = manualFetch,
@@ -208,7 +215,7 @@ class UpdateMangaFromRemote(
                 author = remoteManga.author,
                 artist = remoteManga.artist,
                 description = remoteManga.description,
-                genre = remoteManga.getGenres(),
+                genre = remoteManga.genres.ifEmpty { null },
                 thumbnailUrl = thumbnailUrl,
                 status = remoteManga.status.toLong(),
                 updateStrategy = remoteManga.update_strategy,

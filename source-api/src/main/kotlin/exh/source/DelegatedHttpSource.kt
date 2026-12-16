@@ -180,8 +180,8 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         }
         SMangaUpdate(
             // What the delegate returns without being asked would replace what this source parses itself
-            asyncManga?.await() ?: update?.manga?.takeIf { delegateDetails } ?: manga,
-            asyncChapters?.await() ?: update?.chapters?.takeIf { delegateChapters } ?: chapters,
+            asyncManga?.await() ?: update?.takeIf { delegateDetails }?.manga?.invoke() ?: manga,
+            asyncChapters?.await() ?: update?.takeIf { delegateChapters }?.chapters?.invoke() ?: chapters,
         )
         // KMK <--
     }
@@ -205,7 +205,7 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         ensureDelegateCompatible()
         // KMK -->
         return runAsObservable {
-            delegate.getMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false).manga
+            delegate.getMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false).manga()
         }
         // KMK <--
     }
@@ -241,7 +241,7 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         ensureDelegateCompatible()
         // KMK -->
         return runAsObservable {
-            delegate.getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true).chapters
+            delegate.getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true).chapters()
         }
         // KMK <--
     }

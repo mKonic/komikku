@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.InputStream
 
 open class ReaderPage(
-    index: Int,
+    @Suppress("OVERRIDE_DEPRECATION")
+    override val index: Int,
     url: String = "",
     imageUrl: String? = null,
     // SY -->
@@ -17,9 +18,9 @@ open class ReaderPage(
     /** Value to check if a page is can be doubled up, but can't because the next page is too wide */
     var isolatedPage: Boolean = false,
     // SY <--
+    musicKey: String? = null,
     var stream: (() -> InputStream)? = null,
-
-) : Page(index, url, imageUrl, null), ReaderItem {
+) : Page(url, imageUrl, musicKey), ReaderItem {
 
     open lateinit var chapter: ReaderChapter
 
