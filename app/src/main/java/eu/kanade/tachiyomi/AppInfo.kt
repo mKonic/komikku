@@ -1,6 +1,11 @@
 package eu.kanade.tachiyomi
 
+import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.source.model.SManga
+import mihon.domain.manga.model.toSManga
 import tachiyomi.core.common.util.system.ImageUtil
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Used by extensions.
@@ -30,4 +35,12 @@ object AppInfo {
      * @since extension-lib 1.5
      */
     fun getSupportedImageMimeTypes(): List<String> = ImageUtil.ImageType.entries.map { it.mime }
+
+    /**
+     * Highest [SManga.ContentRating] the user allows in the app.
+     *
+     * @since tachiyomix 1.7
+     */
+    fun getMaxContentRating(): SManga.ContentRating =
+        Injekt.get<SourcePreferences>().maxContentRating().get().toSManga()
 }

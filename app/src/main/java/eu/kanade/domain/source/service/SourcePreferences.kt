@@ -9,6 +9,7 @@ import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.core.common.preference.getLongArray
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.domain.manga.model.ContentRating
 
 class SourcePreferences(
     private val preferenceStore: PreferenceStore,
@@ -40,6 +41,13 @@ class SourcePreferences(
     )
 
     fun showNsfwSource() = preferenceStore.getBoolean("show_nsfw_source", true)
+
+    /** The highest rating tachiyomix 1.7 extensions may show, read through AppInfo.getMaxContentRating. */
+    fun maxContentRating() = preferenceStore.getEnum(
+        "max_content_rating",
+        // Mature may contain sexual content, which hiding NSFW sources asks to keep out
+        if (showNsfwSource().get()) ContentRating.Adults else ContentRating.Teen,
+    )
 
     fun migrationSortingMode() = preferenceStore.getEnum("pref_migration_sorting", SetMigrateSorting.Mode.ALPHABETICAL)
 

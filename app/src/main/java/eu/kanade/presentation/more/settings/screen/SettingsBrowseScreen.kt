@@ -18,8 +18,10 @@ import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.tachiyomi.ui.category.sources.SourceCategoryScreen
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import mihon.domain.extension.interactor.GetExtensionStoreCountAsFlow
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.manga.model.ContentRating
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -161,6 +163,25 @@ object SettingsBrowseScreen : SearchableSettings {
                             (context as FragmentActivity).authenticate(
                                 title = context.stringResource(MR.strings.pref_category_nsfw_content),
                             )
+                        },
+                    ),
+                    Preference.PreferenceItem.ListPreference(
+                        preference = sourcePreferences.maxContentRating(),
+                        entries = persistentMapOf(
+                            ContentRating.Everyone to stringResource(MR.strings.content_rating_everyone),
+                            ContentRating.Teen to stringResource(MR.strings.content_rating_teen),
+                            ContentRating.Mature to stringResource(MR.strings.content_rating_mature),
+                            ContentRating.Adults to stringResource(MR.strings.content_rating_adults),
+                        ),
+                        title = stringResource(MR.strings.pref_max_content_rating),
+                        onValueChanged = { newValue ->
+                            if (newValue > sourcePreferences.maxContentRating().get()) {
+                                (context as FragmentActivity).authenticate(
+                                    title = context.stringResource(MR.strings.pref_max_content_rating),
+                                )
+                            } else {
+                                true
+                            }
                         },
                     ),
                     Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.parental_controls_info)),
