@@ -367,9 +367,11 @@ fun ExpandableMangaDescription(
     // SY -->
     searchMetadataChips: SearchMetadataChips?,
     doSearch: (query: String, global: Boolean) -> Unit,
-    hideEmptyDescription: Boolean = false,
     // SY <--
     modifier: Modifier = Modifier,
+    // KMK -->
+    hideEmptyDescription: Boolean = false,
+    // KMK <--
 ) {
     // KMK -->
     val uiPreferences = Injekt.get<UiPreferences>()
