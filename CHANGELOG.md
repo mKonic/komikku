@@ -14,6 +14,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Browse settings: the highest content rating extensions may show, for extensions that support it. Raising it asks
   to unlock the app.
+
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
   to a thin sliver on others.
