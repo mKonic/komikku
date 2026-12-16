@@ -59,6 +59,14 @@ class ChapterCache(
     }
     // <-- EH
 
+    // KMK -->
+    // 64 stripes keep contention low. A put holds its stripe for the whole body read, so a check or put of another
+    // key on the same stripe (1 in 64) waits for that download
+    private val keyLocks = Array(KEY_LOCK_STRIPE_COUNT) { Any() }
+
+    private fun keyLock(key: String): Any = keyLocks[(key.hashCode() and Int.MAX_VALUE) % keyLocks.size]
+    // KMK <--
+
     /**
      * Returns directory of cache.
      */
@@ -157,11 +165,29 @@ class ChapterCache(
      * @return true if in cache otherwise false.
      */
     fun isImageInCache(imageUrl: String): Boolean {
-        return try {
-            diskCache.get(DiskUtil.hashKeyForDisk(imageUrl)).use { it != null }
-        } catch (_: IOException) {
-            false
+        // KMK -->
+        // Under the key's lock so a same-key writer finishes first, and the entry's file must still be there: an
+        // entry whose file is gone is dropped, so the page is fetched again instead of opened as ENOENT
+        // (komikku-app/komikku#2072)
+        val key = DiskUtil.hashKeyForDisk(imageUrl)
+        return synchronized(keyLock(key)) {
+            try {
+                val inJournal = diskCache.get(key).use { it != null }
+                if (!inJournal) return@synchronized false
+                if (!File(diskCache.directory, "$key.0").exists()) {
+                    try {
+                        diskCache.remove(key)
+                    } catch (e: Exception) {
+                        logcat(LogPriority.WARN, e) { "Failed to remove stale image from cache" }
+                    }
+                    return@synchronized false
+                }
+                true
+            } catch (_: IOException) {
+                false
+            }
         }
+        // KMK <--
     }
 
     /**
@@ -196,23 +222,27 @@ class ChapterCache(
      */
     @Throws(IOException::class)
     fun putImageToCache(imageUrl: String, response: Response) {
-        // Initialize editor (edits the values for an entry).
-        var editor: DiskLruCache.Editor? = null
+        // KMK -->
+        // A second writer of the same key waits for the first instead of edit() refusing it: returning on that null
+        // marked the page ready before the first writer had committed its file (komikku-app/komikku#2072)
+        val key = DiskUtil.hashKeyForDisk(imageUrl)
+        synchronized(keyLock(key)) {
+            // KMK <--
+            var editor: DiskLruCache.Editor? = null
+            try {
+                val edit = diskCache.edit(key) ?: throw IOException("Unable to edit key")
+                editor = edit
 
-        try {
-            // Get editor from md5 key.
-            val key = DiskUtil.hashKeyForDisk(imageUrl)
-            editor = diskCache.edit(key) ?: return
+                // Get OutputStream and write image with Okio.
+                response.body.source().saveTo(edit.newOutputStream(0))
 
-            // Get OutputStream and write image with Okio.
-            response.body.source().saveTo(editor.newOutputStream(0))
-
-            // commit() flushes the journal itself. An extra flush() here would also run
-            // trimToSize() on this thread, holding the cache lock while it deletes evicted files.
-            editor.commit()
-        } finally {
-            response.body.close()
-            editor?.abortUnlessCommitted()
+                // commit() flushes the journal itself. An extra flush() here would also run
+                // trimToSize() on this thread, holding the cache lock while it deletes evicted files.
+                edit.commit()
+            } finally {
+                response.body.close()
+                editor?.abortUnlessCommitted()
+            }
         }
     }
 
@@ -225,19 +255,21 @@ class ChapterCache(
      */
     @Throws(IOException::class)
     fun putImageToCache(imageUrl: String, file: File) {
-        // Initialize editor (edits the values for an entry).
-        var editor: DiskLruCache.Editor? = null
+        // KMK -->
+        val key = DiskUtil.hashKeyForDisk(imageUrl)
+        synchronized(keyLock(key)) {
+            // KMK <--
+            var editor: DiskLruCache.Editor? = null
+            try {
+                val edit = diskCache.edit(key) ?: throw IOException("Unable to edit key")
+                editor = edit
 
-        try {
-            // Get editor from md5 key.
-            val key = DiskUtil.hashKeyForDisk(imageUrl)
-            editor = diskCache.edit(key) ?: return
+                file.source().buffer().saveTo(edit.newOutputStream(0))
 
-            file.source().buffer().saveTo(editor.newOutputStream(0))
-
-            editor.commit()
-        } finally {
-            editor?.abortUnlessCommitted()
+                edit.commit()
+            } finally {
+                editor?.abortUnlessCommitted()
+            }
         }
     }
 
@@ -290,3 +322,7 @@ private const val PARAMETER_CACHE_SIZE = 100L * 1024 * 1024
 
 /** Fallback in MB used when the stored cache size preference isn't a number.  */
 private const val DEFAULT_CACHE_SIZE_MB = 75L
+
+// KMK -->
+private const val KEY_LOCK_STRIPE_COUNT = 64
+// KMK <--

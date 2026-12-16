@@ -28,6 +28,7 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
+import java.io.FileNotFoundException
 
 /**
  * Holder of the webtoon reader for a single page of a chapter.
@@ -78,6 +79,10 @@ class WebtoonPageHolder(
      */
     private var loadJob: Job? = null
 
+    // KMK -->
+    private var retriedMissingCache = false
+    // KMK <--
+
     init {
         refreshLayoutParams()
 
@@ -91,6 +96,9 @@ class WebtoonPageHolder(
      */
     fun bind(page: ReaderPage) {
         this.page = page
+        // KMK -->
+        retriedMissingCache = false
+        // KMK <--
         loadJob?.cancel()
         loadJob = scope.launch { loadPageAndProcessStatus() }
         refreshLayoutParams()
@@ -144,7 +152,9 @@ class WebtoonPageHolder(
                             progressIndicator.setProgress(value)
                         }
                     }
-                    Page.State.Ready -> setImage()
+                    // KMK -->
+                    Page.State.Ready -> setImage(page)
+                    // KMK <--
                     is Page.State.Error -> setError(state.error)
                 }
             }
@@ -181,10 +191,10 @@ class WebtoonPageHolder(
     /**
      * Called when the page is ready.
      */
-    private suspend fun setImage() {
+    private suspend fun setImage(/* KMK --> */ page: ReaderPage /* KMK <-- */) {
         progressIndicator.setProgress(0)
 
-        val streamFn = page?.stream ?: return
+        val streamFn = /* KMK --> */ page.stream /* KMK <-- */ ?: return
 
         try {
             val (source, isAnimated) = withIOContext {
@@ -206,6 +216,21 @@ class WebtoonPageHolder(
                 )
                 removeErrorLayout()
             }
+            // KMK -->
+            // The cached file can be evicted between the page turning ready and this read: fetch it again once
+            // (komikku-app/komikku#2072)
+        } catch (e: FileNotFoundException) {
+            val loader = page.chapter.pageLoader
+            if (this.page === page && !retriedMissingCache && loader != null && !loader.isLocal) {
+                retriedMissingCache = true
+                loader.retryPage(page)
+                if (page.status != Page.State.Ready) return
+            }
+            logcat(LogPriority.ERROR, e)
+            withUIContext {
+                setError(e)
+            }
+            // KMK <--
         } catch (e: Throwable) {
             logcat(LogPriority.ERROR, e)
             withUIContext {
@@ -255,6 +280,10 @@ class WebtoonPageHolder(
      * Called when the image is decoded and going to be displayed.
      */
     private fun onImageDecoded() {
+        // KMK -->
+        // A successful decode re-arms the one-shot retry for the next display
+        retriedMissingCache = false
+        // KMK <--
         progressContainer.isVisible = false
         removeErrorLayout()
         // KMK -->

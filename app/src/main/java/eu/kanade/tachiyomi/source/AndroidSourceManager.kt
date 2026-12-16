@@ -135,7 +135,8 @@ class AndroidSourceManager(
                             try {
                                 // KMK <--
                                 it.toInternalSource(
-                                    /* KMK --> */ isHentaiEnabled, delegatedSources /* KMK <-- */,
+                                    /* KMK --> */ isHentaiEnabled,
+                                    delegatedSources /* KMK <-- */,
                                 )
                                 // KMK -->
                             } catch (e: Throwable) {
