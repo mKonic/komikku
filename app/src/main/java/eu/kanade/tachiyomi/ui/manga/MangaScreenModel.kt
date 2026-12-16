@@ -510,7 +510,7 @@ class MangaScreenModel(
 
             // KMK -->
             // Fetch previews after the success state is available.
-            if (hasPagePreviews) {
+            if (hasPagePreviews && uiPreferences.previewsRowCount().get() > 0) {
                 getPagePreviews(manga, source)
             }
             // KMK <--
