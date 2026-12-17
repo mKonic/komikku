@@ -1152,6 +1152,9 @@ class ReaderActivity : BaseActivity() {
             if (
                 readerPreferences.useAutoWebtoon().get() &&
                 (manga?.readingMode?.toInt() ?: ReadingMode.DEFAULT.flagValue) == ReadingMode.DEFAULT.flagValue &&
+                // KMK --> not a guess when the source says
+                manga?.details?.readingMode == null &&
+                // KMK <--
                 defaultReaderType != null &&
                 defaultReaderType == ReadingMode.WEBTOON.flagValue
             ) {

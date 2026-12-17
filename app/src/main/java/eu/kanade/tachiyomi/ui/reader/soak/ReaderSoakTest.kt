@@ -119,6 +119,8 @@ object ReaderSoakTest {
                 val stored = ReadingMode.fromPreference(item.manga.readingMode.toInt())
                 val mode = when {
                     stored != ReadingMode.DEFAULT -> stored.flagValue
+                    item.manga.details.readingMode != null ->
+                        item.manga.details.readingMode?.let(ReadingMode::of)?.flagValue ?: defaultMode
                     autoWebtoon ->
                         item.manga.defaultReaderType(item.manga.mangaType(sourceName = source.name)) ?: defaultMode
                     else -> defaultMode

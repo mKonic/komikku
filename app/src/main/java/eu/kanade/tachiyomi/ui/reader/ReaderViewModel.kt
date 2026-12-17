@@ -1104,8 +1104,14 @@ class ReaderViewModel @JvmOverloads constructor(
         val default = readerPreferences.defaultReadingMode().get()
         val manga = manga ?: return default
         val readingMode = ReadingMode.fromPreference(manga.readingMode.toInt())
+        // KMK -->
+        val suggested = manga.details.readingMode
+        // KMK <--
         // SY -->
         return when {
+            // KMK --> what the source suggests comes before guessing
+            resolveDefault && readingMode == ReadingMode.DEFAULT && suggested != null -> ReadingMode.of(suggested).flagValue
+            // KMK <--
             resolveDefault && readingMode == ReadingMode.DEFAULT && readerPreferences.useAutoWebtoon().get() -> {
                 manga.defaultReaderType(manga.mangaType(sourceName = sourceManager.peek(manga.source)?.name))
                     ?: default

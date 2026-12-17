@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webgpu.WebGpuViewerContinuous
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
+import tachiyomi.domain.manga.model.PreferredReadingMode
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -67,6 +68,15 @@ enum class ReadingMode(
         const val MASK = 0x00000007
 
         fun fromPreference(preference: Int?): ReadingMode = entries.find { it.flagValue == preference } ?: DEFAULT
+
+        // KMK -->
+        /** The reading mode a tachiyomix 1.7 source suggests for an entry, used when the entry has none of its own. */
+        fun of(mode: PreferredReadingMode): ReadingMode = when (mode) {
+            PreferredReadingMode.RightToLeft -> RIGHT_TO_LEFT
+            PreferredReadingMode.LeftToRight -> LEFT_TO_RIGHT
+            PreferredReadingMode.LongStrip -> WEBTOON
+        }
+        // KMK <--
 
         fun isPagerType(preference: Int): Boolean {
             val mode = fromPreference(preference)
