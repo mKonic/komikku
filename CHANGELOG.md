@@ -19,6 +19,7 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - The statuses Dropped and Upcoming, for sources that give them.
 - An entry without a reading mode of its own opens in the one its source suggests, before the default reading mode
   and the automatic long strip guess.
+- Chapters a source marks as locked show a lock and aren't downloaded, until the source unlocks them.
 
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
