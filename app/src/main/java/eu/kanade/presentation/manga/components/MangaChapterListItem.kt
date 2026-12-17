@@ -42,6 +42,7 @@ import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Done
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
+import mihon.icons.materialsymbols.rounded.Lock
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.Circle
@@ -80,6 +81,8 @@ fun MangaChapterListItem(
     /** Shown when [thumbnail] fails to load, like the cover for a chapter thumbnail. */
     thumbnailFallback: Any? = null,
     thumbnailRatio: Float = 1f,
+    /** Locked on the source: shown, and not downloadable. */
+    locked: Boolean = false,
     // KMK <--
 ) {
     // KMK -->
@@ -168,6 +171,17 @@ fun MangaChapterListItem(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+                    // KMK -->
+                    if (locked) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Lock,
+                            contentDescription = stringResource(MR.strings.chapter_locked),
+                            modifier = Modifier
+                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    // KMK <--
                     if (bookmark) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
@@ -237,13 +251,17 @@ fun MangaChapterListItem(
                 }
             }
 
-            ChapterDownloadIndicator(
-                enabled = downloadIndicatorEnabled,
-                modifier = Modifier.padding(start = 4.dp),
-                downloadStateProvider = downloadStateProvider,
-                downloadProgressProvider = downloadProgressProvider,
-                onClick = { onDownloadClick?.invoke(it) },
-            )
+            // KMK --> nothing to download from a locked chapter; one downloaded before can still be deleted
+            if (!locked || downloadStateProvider() != Download.State.NOT_DOWNLOADED) {
+                // KMK <--
+                ChapterDownloadIndicator(
+                    enabled = downloadIndicatorEnabled,
+                    modifier = Modifier.padding(start = 4.dp),
+                    downloadStateProvider = downloadStateProvider,
+                    downloadProgressProvider = downloadProgressProvider,
+                    onClick = { onDownloadClick?.invoke(it) },
+                )
+            }
         }
     }
 }

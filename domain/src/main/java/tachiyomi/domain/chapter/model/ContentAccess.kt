@@ -1,5 +1,6 @@
 package tachiyomi.domain.chapter.model
 
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 sealed interface ContentAccess {
@@ -7,6 +8,10 @@ sealed interface ContentAccess {
     data object Unlocked : ContentAccess
     data object Locked : ContentAccess
     data class Scheduled(val unlockAt: Instant) : ContentAccess
+
+    /** Whether it can't be read yet: locked, or scheduled for later than [now]. */
+    fun isLocked(now: Instant = Clock.System.now()): Boolean =
+        this == Locked || (this is Scheduled && unlockAt > now)
 
     val code: Int
         get() = when (this) {

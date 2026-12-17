@@ -1339,6 +1339,9 @@ private fun LazyListScope.sharedChapterItems(
                 MissingChapterCountListItem(count = item.count)
             }
             is ChapterList.Item -> {
+                // KMK -->
+                val locked = item.chapter.details.contentAccess.isLocked()
+                // KMK <--
                 MangaChapterListItem(
                     title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
                         stringResource(
@@ -1386,6 +1389,7 @@ private fun LazyListScope.sharedChapterItems(
                     },
                     thumbnailFallback = manga.asMangaCover().takeIf { item.chapter.details.thumbnail != null },
                     thumbnailRatio = thumbnailRatio,
+                    locked = locked,
                     // KMK <--
                     read = item.chapter.read,
                     bookmark = item.chapter.bookmark,

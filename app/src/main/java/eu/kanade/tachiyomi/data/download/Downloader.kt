@@ -349,6 +349,9 @@ class Downloader internal constructor(
 
         val wasEmpty = queueState.value.isEmpty()
         val chaptersToQueue = chapters.asSequence()
+            // KMK --> a locked chapter's pages are the source's paywall, if it gives any
+            .filterNot { it.details.contentAccess.isLocked() }
+            // KMK <--
             // Filter out those already downloaded.
             .filter {
                 provider.findChapterDir(it.name, it.scanlator, it.url, /* SY --> */ manga.ogTitle /* SY <-- */, source) == null
