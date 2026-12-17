@@ -17,6 +17,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Chapter thumbnails, turned on per entry in the chapter settings' Display tab: the chapter's own picture when its
   source gives one, the cover otherwise.
 - The statuses Dropped and Upcoming, for sources that give them.
+- An entry without a reading mode of its own opens in the one its source suggests, before the default reading mode
+  and the automatic long strip guess.
 
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
