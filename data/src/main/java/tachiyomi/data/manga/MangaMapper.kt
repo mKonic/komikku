@@ -4,6 +4,7 @@ import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.json.JsonObject
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaDetails
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 
 object MangaMapper {
@@ -39,6 +40,7 @@ object MangaMapper {
         isSyncing: Long,
         notes: String,
         memo: JsonObject,
+        details: MangaDetails,
     ): Manga = Manga(
         id = id,
         source = source,
@@ -67,6 +69,7 @@ object MangaMapper {
         version = version,
         notes = notes,
         memo = memo,
+        details = details,
     )
 
     fun mapLibraryManga(
@@ -99,6 +102,7 @@ object MangaMapper {
         isSyncing: Long,
         notes: String,
         memo: JsonObject,
+        details: MangaDetails,
         totalCount: Long,
         readCount: Double,
         latestUpload: Long,
@@ -140,6 +144,7 @@ object MangaMapper {
             isSyncing,
             notes,
             memo,
+            details,
         ),
         categories = categories.split(",").map { it.toLong() },
         totalChapters = totalCount,
@@ -184,6 +189,7 @@ object MangaMapper {
         isSyncing: Long,
         notes: String,
         memo: JsonObject,
+        details: MangaDetails,
         totalCount: Long,
     ): MangaWithChapterCount = MangaWithChapterCount(
         manga = mapManga(
@@ -216,6 +222,7 @@ object MangaMapper {
             isSyncing,
             notes,
             memo,
+            details,
         ),
         chapterCount = totalCount,
     )

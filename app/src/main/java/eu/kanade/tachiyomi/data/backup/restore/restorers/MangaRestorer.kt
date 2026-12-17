@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import exh.EXHMigrations
 import exh.source.MERGED_SOURCE_ID
 import tachiyomi.data.DatabaseHandler
+import tachiyomi.data.MangaDetailsColumnAdapter
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.data.UpdateStrategyColumnAdapter
 import tachiyomi.data.manga.MangaMapper
@@ -26,6 +27,7 @@ import tachiyomi.domain.manga.interactor.InsertFlatMetadata
 import tachiyomi.domain.manga.interactor.SetCustomMangaInfo
 import tachiyomi.domain.manga.model.CustomMangaInfo
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaDetails
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
 import tachiyomi.domain.track.model.Track
@@ -152,6 +154,9 @@ class MangaRestorer(
             version = newer.version,
             notes = newer.notes,
             memo = newer.memo,
+            // KMK --> a backup from before these details has none, which doesn't clear the ones known
+            details = newer.details.takeIf { it != MangaDetails() } ?: details,
+            // KMK <--
         )
     }
 
@@ -184,6 +189,7 @@ class MangaRestorer(
                 isSyncing = 1,
                 notes = manga.notes,
                 memo = manga.memo.let(MemoColumnAdapter::encode),
+                details = manga.details.let(MangaDetailsColumnAdapter::encode),
             )
         }
         return manga
@@ -372,6 +378,7 @@ class MangaRestorer(
                 version = manga.version,
                 notes = manga.notes,
                 memo = manga.memo,
+                details = manga.details,
             )
             mangasQueries.selectLastInsertedRowId()
         }

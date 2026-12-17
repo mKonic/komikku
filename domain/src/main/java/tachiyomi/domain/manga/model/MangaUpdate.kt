@@ -27,6 +27,9 @@ data class MangaUpdate(
     val version: Long? = null,
     val notes: String? = null,
     val memo: JsonObject? = null,
+    // KMK -->
+    val details: MangaDetails? = null,
+    // KMK <--
     // SY -->
     val filteredScanlators: List<String>? = null,
     // SY <--
@@ -59,5 +62,6 @@ fun Manga.toMangaUpdate(): MangaUpdate {
         version = version,
         notes = notes,
         memo = memo,
+        details = details,
     )
 }

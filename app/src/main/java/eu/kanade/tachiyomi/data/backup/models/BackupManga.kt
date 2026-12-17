@@ -5,7 +5,15 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.protobuf.ProtoNumber
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import tachiyomi.data.MemoColumnAdapter
+import tachiyomi.domain.manga.model.ContentRating
+import tachiyomi.domain.manga.model.ExternalLink
+import tachiyomi.domain.manga.model.ExtraInfo
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaDetails
+import tachiyomi.domain.manga.model.MangaRating
+import tachiyomi.domain.manga.model.MangaStats
+import tachiyomi.domain.manga.model.MangaTracker
+import tachiyomi.domain.manga.model.PreferredReadingMode
 
 @Suppress("DEPRECATION")
 @Serializable
@@ -46,6 +54,22 @@ class BackupManga(
     @ProtoNumber(110) var notes: String = "",
     @ProtoNumber(111) var initialized: Boolean = false,
     @ProtoNumber(112) var memo: ByteArray = JsonObjectEmptyBytes,
+    // KMK --> tachiyomix 1.7 details, at Mihon's numbers so backups stay interchangeable
+    @ProtoNumber(114) var altTitles: List<String> = emptyList(),
+    @ProtoNumber(115) var banner: String? = null,
+    @ProtoNumber(116) var language: String? = null,
+    @ProtoNumber(117) var contentRating: Int? = null,
+    @ProtoNumber(118) var score: Int? = null,
+    @ProtoNumber(119) var readingMode: Int? = null,
+    @ProtoNumber(120) var votes: Int? = null,
+    @ProtoNumber(121) var originalLanguage: String? = null,
+    @ProtoNumber(122) var externalLinks: List<BackupExternalLink> = emptyList(),
+    @ProtoNumber(123) var trackers: Map<String, String> = emptyMap(),
+    @ProtoNumber(124) var views: Long? = null,
+    @ProtoNumber(125) var likes: Long? = null,
+    @ProtoNumber(126) var followers: Long? = null,
+    @ProtoNumber(127) var extraInfo: List<BackupExtraInfo> = emptyList(),
+    // KMK <--
 
     // SY specific values
     @ProtoNumber(600) var mergedMangaReferences: List<BackupMergedMangaReference> = emptyList(),
@@ -86,6 +110,25 @@ class BackupManga(
             notes = this@BackupManga.notes,
             initialized = this@BackupManga.initialized,
             memo = MemoColumnAdapter.decode(this@BackupManga.memo),
+            // KMK -->
+            details = MangaDetails(
+                altTitles = altTitles,
+                banner = banner,
+                language = language?.lowercase(),
+                originalLanguage = originalLanguage?.lowercase(),
+                contentRating = contentRating?.let(ContentRating::fromCode),
+                rating = score?.let { MangaRating(it.coerceIn(0, 100), votes?.takeIf { votes -> votes >= 0 }) },
+                readingMode = readingMode?.let(PreferredReadingMode::fromCode),
+                externalLinks = externalLinks.map { ExternalLink(it.label, it.url, it.language?.lowercase()) },
+                extraInfo = extraInfo.map { ExtraInfo(it.label, it.value) },
+                trackers = trackers.mapNotNull { (key, id) -> MangaTracker.fromKey(key)?.let { it to id } }.toMap(),
+                stats = MangaStats(
+                    views = views?.takeIf { it >= 0 },
+                    likes = likes?.takeIf { it >= 0 },
+                    followers = followers?.takeIf { it >= 0 },
+                ),
+            ),
+            // KMK <--
         )
     }
 }

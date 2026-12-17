@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.source.online.all.MergedSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import logcat.LogPriority
+import mihon.domain.manga.model.toMangaDetails
 import mihon.domain.source.models.RemoteMangaUpdate
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
@@ -221,6 +222,9 @@ class UpdateMangaFromRemote(
                 updateStrategy = remoteManga.update_strategy,
                 initialized = localManga.initialized || fetchDetails,
                 memo = remoteManga.memo,
+                // KMK -->
+                details = remoteManga.toMangaDetails(),
+                // KMK <--
             ),
         )
         if (success && title != null && !localManga.isLocal()) {

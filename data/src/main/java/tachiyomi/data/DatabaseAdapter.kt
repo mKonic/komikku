@@ -4,6 +4,7 @@ import app.cash.sqldelight.ColumnAdapter
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import tachiyomi.domain.manga.model.MangaDetails
 import java.util.Date
 
 object DateColumnAdapter : ColumnAdapter<Date, Long> {
@@ -38,4 +39,18 @@ object MemoColumnAdapter : ColumnAdapter<JsonObject, ByteArray> {
     override fun encode(value: JsonObject): ByteArray {
         return value.toString().encodeToByteArray()
     }
+}
+
+/** tachiyomix 1.7 entry details as JSON; what can't be read back is dropped, not fatal. */
+object MangaDetailsColumnAdapter : ColumnAdapter<MangaDetails, String> {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        coerceInputValues = true
+    }
+
+    override fun decode(databaseValue: String): MangaDetails =
+        runCatching { json.decodeFromString<MangaDetails>(databaseValue) }.getOrDefault(MangaDetails())
+
+    override fun encode(value: MangaDetails): String = json.encodeToString(value)
 }

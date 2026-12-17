@@ -6,6 +6,8 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import mihon.core.archive.CbzCrypto
+import mihon.domain.manga.model.setDetails
+import mihon.domain.manga.model.toMangaDetails
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.metadata.comicinfo.ComicInfo
 import tachiyomi.core.metadata.comicinfo.ComicInfoPublishingStatus
@@ -56,6 +58,9 @@ fun Manga.toSManga(): SManga = SManga.create().also {
     // SY <--
     it.initialized = initialized
     it.memo = memo
+    // KMK -->
+    it.setDetails(details)
+    // KMK <--
 }
 
 fun Manga.copyFrom(other: SManga): Manga {
@@ -84,6 +89,9 @@ fun Manga.copyFrom(other: SManga): Manga {
         updateStrategy = other.update_strategy,
         initialized = other.initialized && initialized,
         memo = other.memo,
+        // KMK -->
+        details = other.toMangaDetails(),
+        // KMK <--
     )
 }
 

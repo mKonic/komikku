@@ -1,0 +1,3 @@
+-- tachiyomix 1.7 entry details, as JSON: alternative titles, banner, languages, content rating, rating, reading
+-- mode, links, extra information, tracker ids and stats
+ALTER TABLE mangas ADD COLUMN details TEXT NOT NULL DEFAULT '{}';

@@ -46,6 +46,9 @@ data class Manga(
     val version: Long,
     val notes: String,
     val memo: JsonObject,
+    // KMK -->
+    val details: MangaDetails = MangaDetails(),
+    // KMK <--
 ) : JavaSerializable {
 
     // SY -->

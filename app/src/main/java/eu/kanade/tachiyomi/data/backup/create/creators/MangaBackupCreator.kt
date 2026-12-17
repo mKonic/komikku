@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.backup.create.creators
 
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
+import eu.kanade.tachiyomi.data.backup.models.BackupExternalLink
+import eu.kanade.tachiyomi.data.backup.models.BackupExtraInfo
 import eu.kanade.tachiyomi.data.backup.models.BackupFlatMetadata
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -174,6 +176,22 @@ private fun Manga.toBackupManga(/* SY --> */customMangaInfo: CustomMangaInfo?/* 
         notes = this.notes,
         initialized = this.initialized,
         memo = MemoColumnAdapter.encode(this.memo),
+        // KMK -->
+        altTitles = details.altTitles,
+        banner = details.banner,
+        language = details.language,
+        contentRating = details.contentRating?.code,
+        score = details.rating?.score,
+        readingMode = details.readingMode?.code,
+        votes = details.rating?.votes,
+        originalLanguage = details.originalLanguage,
+        externalLinks = details.externalLinks.map { BackupExternalLink(it.label, it.url, it.language) },
+        trackers = details.trackers.mapKeys { it.key.key },
+        views = details.stats.views,
+        likes = details.stats.likes,
+        followers = details.stats.followers,
+        extraInfo = details.extraInfo.map { BackupExtraInfo(it.label, it.value) },
+        // KMK <--
         // SY -->
     ).also { backupManga ->
         customMangaInfo?.let {
