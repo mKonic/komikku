@@ -11,6 +11,8 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Other` - for technical stuff.
 
 ## [Unreleased]
+
+## [v1.22.0] - 2026-12-18
 ### Added
 - Browse settings: the highest content rating extensions may show, for extensions that support it. Raising it asks
   to unlock the app.
