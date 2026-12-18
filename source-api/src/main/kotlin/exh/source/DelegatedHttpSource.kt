@@ -294,6 +294,13 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         return delegate.getImage(page, existingSize)
     }
 
+    // KMK -->
+    override suspend fun getMusic(page: Page): Response {
+        ensureDelegateCompatible()
+        return delegate.getMusic(page)
+    }
+    // KMK <--
+
     /**
      * Returns the url of the provided manga
      *

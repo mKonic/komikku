@@ -44,11 +44,13 @@ import mihon.icons.materialsymbols.rounded.Done
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.Lock
+import mihon.icons.materialsymbols.rounded.MusicNote
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.Circle
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
@@ -89,6 +91,7 @@ fun MangaChapterListItem(
     language: String? = null,
     /** What the source says about the chapter, on a line of its own. */
     note: String? = null,
+    hasMusic: Boolean = false,
     // KMK <--
 ) {
     // KMK -->
@@ -185,6 +188,14 @@ fun MangaChapterListItem(
                             modifier = Modifier
                                 .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
                             tint = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    if (hasMusic) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.MusicNote,
+                            contentDescription = stringResource(KMR.strings.chapter_has_music),
+                            modifier = Modifier
+                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
                         )
                     }
                     // KMK <--

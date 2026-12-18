@@ -44,6 +44,10 @@ class ReaderPreferences(
 
     fun drawUnderCutout() = preferenceStore.getBoolean("cutout_short", true)
 
+    // KMK -->
+    fun pageMusic() = preferenceStore.getBoolean("pref_reader_page_music", false)
+    // KMK <--
+
     fun keepScreenOn() = preferenceStore.getBoolean("pref_keep_screen_on_key", false)
 
     fun defaultReadingMode() = preferenceStore.getInt(

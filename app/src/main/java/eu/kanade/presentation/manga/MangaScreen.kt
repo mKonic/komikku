@@ -1405,6 +1405,7 @@ private fun LazyListScope.sharedChapterItems(
                     locked = locked,
                     language = item.chapter.details.language?.takeIf { showLanguage },
                     note = item.chapter.details.note,
+                    hasMusic = item.chapter.details.hasMusic,
                     // KMK <--
                     read = item.chapter.read,
                     bookmark = item.chapter.bookmark,

@@ -108,6 +108,7 @@ import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.ui.reader.music.ReaderMusicPlayer
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsScreenModel
@@ -218,6 +219,13 @@ class ReaderActivity : BaseActivity() {
     private var config: ReaderConfig? = null
 
     private var menuToggleToast: Toast? = null
+
+    // KMK -->
+    private val musicPlayer by lazy { ReaderMusicPlayer(this, lifecycleScope) }
+
+    /** The page last shown, for starting its music when it's turned on while reading. */
+    private var musicPage: ReaderPage? = null
+    // KMK <--
     private var readingModeToast: Toast? = null
     private val displayRefreshHost = DisplayRefreshHost()
 
@@ -597,6 +605,7 @@ class ReaderActivity : BaseActivity() {
         menuToggleToast?.cancel()
         readingModeToast?.cancel()
         // KMK -->
+        musicPlayer.release()
         ReaderSoakTest.onReaderDestroyed(this)
         // KMK <--
     }
@@ -610,6 +619,10 @@ class ReaderActivity : BaseActivity() {
         updateDiscordRPC(exitingReader = true)
         // <-- AM (DISCORD)
 
+        // KMK -->
+        musicPlayer.onPause()
+        // KMK <--
+
         super.onPause()
     }
 
@@ -620,6 +633,9 @@ class ReaderActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.restartReadTimer()
+        // KMK -->
+        musicPlayer.onResume()
+        // KMK <--
 
         // AM (DISCORD) -->
         updateDiscordRPC(exitingReader = false)
@@ -1347,6 +1363,10 @@ class ReaderActivity : BaseActivity() {
         }
         // SY <--
         viewModel.onPageSelected(page, /* SY --> */ currentPageText, hasExtraPage /* SY <-- */)
+        // KMK -->
+        musicPage = page
+        musicPlayer.onPage(page.takeIf { readerPreferences.pageMusic().get() })
+        // KMK <--
     }
 
     /**
@@ -1517,6 +1537,12 @@ class ReaderActivity : BaseActivity() {
             preferences.displayProfile().changes()
                 .onEach { setDisplayProfile(it) }
                 .launchIn(lifecycleScope)
+
+            // KMK -->
+            readerPreferences.pageMusic().changes()
+                .onEach { musicPlayer.onPage(musicPage.takeIf { _ -> it }) }
+                .launchIn(lifecycleScope)
+            // KMK <--
 
             readerPreferences.keepScreenOn().changes()
                 .onEach(::setKeepScreenOn)

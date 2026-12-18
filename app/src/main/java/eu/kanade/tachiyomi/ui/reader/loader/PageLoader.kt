@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.loader
 
 import androidx.annotation.CallSuper
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import okhttp3.Response
 
 /**
  * A loader used to load pages into the reader. Any open resources must be cleaned up when the
@@ -34,6 +35,11 @@ abstract class PageLoader {
      * online source is used.
      */
     open fun retryPage(page: ReaderPage) {}
+
+    // KMK -->
+    /** The music of [page], whose key is set. Null when only its source could give it. */
+    open suspend fun getMusic(page: ReaderPage): Response? = null
+    // KMK <--
 
     /**
      * Recycles this loader. Implementations must override this method to clean up any active

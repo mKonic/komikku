@@ -551,6 +551,11 @@ abstract class HttpSource : CatalogueSource {
         return GET(page.musicKey!!, headers)
     }
 
+    // KMK -->
+    /** Fetches the music of [Page.musicKey], for the app. */
+    open suspend fun getMusic(page: Page): Response = client.newCall(musicRequest(page)).awaitSuccess()
+    // KMK <--
+
     /**
      * Assigns the url of the chapter without the scheme and domain. It saves some redundancy from
      * database and the urls could still work after a domain change.
