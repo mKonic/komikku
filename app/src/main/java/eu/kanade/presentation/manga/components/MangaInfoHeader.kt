@@ -74,6 +74,7 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -102,6 +103,8 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaDetails
+import tachiyomi.domain.manga.model.MangaRating
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
@@ -150,18 +153,28 @@ fun MangaInfoBox(
             Color.Transparent,
             MaterialTheme.colorScheme.background,
         )
+        // KMK -->
+        val banner = manga.details.banner
+        var bannerFailed by remember(banner) { mutableStateOf(false) }
+        val showBanner = banner != null && !bannerFailed
+        // KMK <--
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(manga)
+                // KMK -->
+                .data(if (banner != null && showBanner) SourceImage(manga.source, banner) else manga)
+                // KMK <--
                 .crossfade(true)
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             // KMK -->
             onSuccess = { result ->
-                val image = result.result.image
-                coverRatio.floatValue = image.height.toFloat() / image.width
+                if (!showBanner) {
+                    val image = result.result.image
+                    coverRatio.floatValue = image.height.toFloat() / image.width
+                }
             },
+            onError = { if (showBanner) bannerFailed = true },
             // KMK <--
             modifier = Modifier
                 .matchParentSize()
@@ -372,6 +385,7 @@ fun ExpandableMangaDescription(
     modifier: Modifier = Modifier,
     // KMK -->
     hideEmptyDescription: Boolean = false,
+    details: MangaDetails = MangaDetails(),
     // KMK <--
 ) {
     // KMK -->
@@ -407,6 +421,18 @@ fun ExpandableMangaDescription(
             // SY -->
         }
         // SY <--
+        // KMK -->
+        if (expanded && details.hasInfo()) {
+            MangaDetailsInfo(
+                details = details,
+                pureDarkMode = pureDarkMode,
+                onSearch = { doSearch(it, true) },
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .padding(horizontal = 16.dp),
+            )
+        }
+        // KMK <--
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
             Box(
@@ -577,6 +603,7 @@ private fun MangaAndSourceTitlesLarge(
             isStubSource = isStubSource,
             // KMK -->
             sourceId = manga.source,
+            rating = manga.details.rating,
             isSourceIncognito = isSourceIncognito,
             // KMK <--
             doSearch = doSearch,
@@ -673,6 +700,7 @@ private fun MangaAndSourceTitlesSmall(
                 isStubSource = isStubSource,
                 // KMK -->
                 sourceId = manga.source,
+                rating = manga.details.rating,
                 isSourceIncognito = isSourceIncognito,
                 // KMK <--
                 doSearch = doSearch,
@@ -696,6 +724,7 @@ private fun ColumnScope.MangaContentInfo(
     isStubSource: Boolean,
     // KMK -->
     sourceId: Long,
+    rating: MangaRating?,
     isSourceIncognito: Boolean,
     // KMK <--
     doSearch: (query: String, global: Boolean) -> Unit,
@@ -915,6 +944,10 @@ private fun ColumnScope.MangaContentInfo(
             )
         }
     }
+
+    // KMK -->
+    rating?.let { MangaRatingRow(it) }
+    // KMK <--
 }
 
 @Composable
@@ -1054,7 +1087,7 @@ private fun MangaSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
+internal val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
 
 @Composable
 private fun RowScope.MangaActionButton(

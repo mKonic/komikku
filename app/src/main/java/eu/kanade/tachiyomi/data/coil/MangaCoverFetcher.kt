@@ -456,13 +456,13 @@ class MangaCoverFetcher(
     }
 
     // KMK -->
-    class ChapterThumbnailFactory(
+    class SourceImageFactory(
         private val callFactoryLazy: Lazy<Call.Factory>,
-    ) : Fetcher.Factory<ChapterThumbnailImage> {
+    ) : Fetcher.Factory<SourceImage> {
 
         private val sourceManager: SourceManager by injectLazy()
 
-        override fun create(data: ChapterThumbnailImage, options: Options, imageLoader: ImageLoader): Fetcher {
+        override fun create(data: SourceImage, options: Options, imageLoader: ImageLoader): Fetcher {
             return MangaCoverFetcher(
                 mangaCover = null,
                 url = data.url,
@@ -490,6 +490,6 @@ class MangaCoverFetcher(
 }
 
 // KMK -->
-/** A chapter's thumbnail, fetched with its source's headers like a cover. */
-data class ChapterThumbnailImage(val sourceId: Long, val url: String)
+/** An image of a source other than a cover, like a chapter's thumbnail, fetched with its headers like a cover. */
+data class SourceImage(val sourceId: Long, val url: String)
 // KMK <--

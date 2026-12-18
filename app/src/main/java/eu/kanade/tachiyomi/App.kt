@@ -46,7 +46,6 @@ import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
 import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
-import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
 import eu.kanade.tachiyomi.data.coil.CoverRequestInterceptor
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
@@ -54,6 +53,7 @@ import eu.kanade.tachiyomi.data.coil.MangaCoverMetadata
 import eu.kanade.tachiyomi.data.coil.MangaKeyer
 import eu.kanade.tachiyomi.data.coil.PagePreviewFetcher
 import eu.kanade.tachiyomi.data.coil.PagePreviewKeyer
+import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -287,13 +287,13 @@ class App :
                 add(MangaCoverFetcher.MangaCoverFactory(callFactoryLazy))
                 add(MangaCoverFetcher.MangaFactory(callFactoryLazy))
                 // KMK -->
-                add(MangaCoverFetcher.ChapterThumbnailFactory(callFactoryLazy))
+                add(MangaCoverFetcher.SourceImageFactory(callFactoryLazy))
                 // KMK <--
                 // Keyer
                 add(MangaCoverKeyer())
                 add(MangaKeyer())
                 // KMK -->
-                add(Keyer<ChapterThumbnailImage> { data, _ -> data.url })
+                add(Keyer<SourceImage> { data, _ -> data.url })
                 // KMK <--
                 // SY -->
                 add(PagePreviewKeyer())

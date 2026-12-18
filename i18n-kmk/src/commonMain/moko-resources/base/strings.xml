@@ -262,4 +262,15 @@
     <string name="pref_trust_all_extensions_summary">Load every extension without asking. Only turn this on if you decide what gets installed.</string>
     <string name="webgpu_device_lost">The WebGPU renderer stopped, so the standard reader took over</string>
     <string name="ext_store_signing_key_changed">Extension repo %1$s now points to %2$s, which is signed by a different key, so it was not updated. If you trust the new repo, remove %1$s and add it again.</string>
+    <!-- What a source tells about an entry -->
+    <string name="source_alt_titles">Alternative titles</string>
+    <string name="source_rating">Rating</string>
+    <string name="source_content_rating">Content rating</string>
+    <string name="source_language">Language</string>
+    <string name="source_original_language">Original language</string>
+    <string name="source_views">Views</string>
+    <string name="source_likes">Likes</string>
+    <string name="source_followers">Followers</string>
+    <string name="source_links">Links</string>
+    <string name="chapter_volume_and_number">Vol. %1$s Chapter %2$s</string>
 </resources>

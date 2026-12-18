@@ -2102,6 +2102,11 @@ class MangaScreenModel(
                 val ratios = chapters.mapNotNull { it.chapter.details.thumbnail?.aspectRatio }.sorted()
                 ratios.getOrNull(ratios.size / 2)?.coerceIn(0.5, 2.0)?.toFloat() ?: 1f
             }
+
+            /** Whether a chapter's language tells it from another, so is worth a place on its row. */
+            val hasChapterLanguages by lazy {
+                chapters.mapNotNullTo(HashSet()) { it.chapter.details.language }.size > 1
+            }
             // KMK <--
 
             // Chapter numbers that exist on the source whatever the read/downloaded/bookmarked

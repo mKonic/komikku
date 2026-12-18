@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.util.system.LocaleHelper
 import me.saket.swipe.SwipeableActionsBox
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -52,6 +53,7 @@ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
+import java.util.Locale
 
 @Composable
 fun MangaChapterListItem(
@@ -83,6 +85,10 @@ fun MangaChapterListItem(
     thumbnailRatio: Float = 1f,
     /** Locked on the source: shown, and not downloadable. */
     locked: Boolean = false,
+    /** BCP 47 tag, shown before the scanlator. */
+    language: String? = null,
+    /** What the source says about the chapter, on a line of its own. */
+    note: String? = null,
     // KMK <--
 ) {
     // KMK -->
@@ -201,12 +207,12 @@ fun MangaChapterListItem(
                     )
                 }
 
+                val subtitleStyle = MaterialTheme.typography.bodySmall
+                    .merge(
+                        color = LocalContentColor.current
+                            .copy(alpha = if (read) DISABLED_ALPHA else SECONDARY_ALPHA),
+                    )
                 Row {
-                    val subtitleStyle = MaterialTheme.typography.bodySmall
-                        .merge(
-                            color = LocalContentColor.current
-                                .copy(alpha = if (read) DISABLED_ALPHA else SECONDARY_ALPHA),
-                        )
                     ProvideTextStyle(value = subtitleStyle) {
                         if (date != null) {
                             Text(
@@ -216,7 +222,8 @@ fun MangaChapterListItem(
                             )
                             if (readProgress != null ||
                                 scanlator != null/* SY --> */ ||
-                                sourceName != null/* SY <-- */
+                                sourceName != null/* SY <-- */ ||
+                                language != null // KMK
                             ) {
                                 DotSeparatorText()
                             }
@@ -228,7 +235,12 @@ fun MangaChapterListItem(
                                 overflow = TextOverflow.Ellipsis,
                                 color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
                             )
-                            if (scanlator != null/* SY --> */ || sourceName != null/* SY <-- */) DotSeparatorText()
+                            if (scanlator != null/* SY --> */ ||
+                                sourceName != null/* SY <-- */ ||
+                                language != null // KMK
+                            ) {
+                                DotSeparatorText()
+                            }
                         }
                         // SY -->
                         if (sourceName != null) {
@@ -237,9 +249,18 @@ fun MangaChapterListItem(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (scanlator != null) DotSeparatorText()
+                            if (scanlator != null || language != null) DotSeparatorText()
                         }
                         // SY <--
+                        // KMK -->
+                        if (language != null) {
+                            Text(
+                                text = LocaleHelper.getShortDisplayName(language).uppercase(Locale.ROOT),
+                                maxLines = 1,
+                            )
+                            if (scanlator != null) DotSeparatorText()
+                        }
+                        // KMK <--
                         if (scanlator != null) {
                             Text(
                                 text = scanlator,
@@ -249,6 +270,17 @@ fun MangaChapterListItem(
                         }
                     }
                 }
+
+                // KMK -->
+                if (!note.isNullOrBlank()) {
+                    Text(
+                        text = note,
+                        style = subtitleStyle,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // KMK <--
             }
 
             // KMK --> nothing to download from a locked chapter; one downloaded before can still be deleted

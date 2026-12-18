@@ -83,7 +83,7 @@ import eu.kanade.presentation.manga.components.PagePreviews
 import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
 import eu.kanade.presentation.util.formatChapterNumber
-import eu.kanade.tachiyomi.data.coil.ChapterThumbnailImage
+import eu.kanade.tachiyomi.data.coil.SourceImage
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
@@ -113,6 +113,7 @@ import exh.ui.metadata.adapters.PururinDescription
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
 import tachiyomi.domain.chapter.service.missingChaptersCount
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -700,6 +701,9 @@ private fun MangaScreenSmallImpl(
                             },
                             hideEmptyDescription = metadataDescription != null,
                             // SY <--
+                            // KMK -->
+                            details = state.manga.details,
+                            // KMK <--
                         )
                     }
 
@@ -808,6 +812,7 @@ private fun MangaScreenSmallImpl(
                         onChapterSwipe = onChapterSwipe,
                         // KMK -->
                         thumbnailRatio = state.chapterThumbnailRatio,
+                        showLanguage = state.hasChapterLanguages,
                         // KMK <--
                     )
                 }
@@ -1139,6 +1144,9 @@ private fun MangaScreenLargeImpl(
                             },
                             hideEmptyDescription = metadataDescription != null,
                             // SY <--
+                            // KMK -->
+                            details = state.manga.details,
+                            // KMK <--
                         )
                         // SY -->
                         if (!state.showRecommendationsInOverflow || state.showMergeWithAnother) {
@@ -1250,6 +1258,7 @@ private fun MangaScreenLargeImpl(
                                 onChapterSwipe = onChapterSwipe,
                                 // KMK -->
                                 thumbnailRatio = state.chapterThumbnailRatio,
+                                showLanguage = state.hasChapterLanguages,
                                 // KMK <--
                             )
                         }
@@ -1318,6 +1327,7 @@ private fun LazyListScope.sharedChapterItems(
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     // KMK -->
     thumbnailRatio: Float,
+    showLanguage: Boolean,
     // KMK <--
 ) {
     items(
@@ -1344,10 +1354,13 @@ private fun LazyListScope.sharedChapterItems(
                 // KMK <--
                 MangaChapterListItem(
                     title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
-                        stringResource(
-                            MR.strings.display_mode_chapter,
-                            formatChapterNumber(item.chapter.chapterNumber),
-                        )
+                        // KMK -->
+                        val number = formatChapterNumber(item.chapter.chapterNumber)
+                        item.chapter.details.volume
+                            ?.takeIf { it != ChapterDetails.UNKNOWN_VOLUME }
+                            ?.let { stringResource(KMR.strings.chapter_volume_and_number, it, number) }
+                            // KMK <--
+                            ?: stringResource(MR.strings.display_mode_chapter, number)
                     } else {
                         item.chapter.name
                     },
@@ -1382,7 +1395,7 @@ private fun LazyListScope.sharedChapterItems(
                     // KMK -->
                     thumbnail = if (manga.showChapterThumbnail) {
                         item.chapter.details.thumbnail
-                            ?.let { ChapterThumbnailImage(manga.source, it.url) }
+                            ?.let { SourceImage(manga.source, it.url) }
                             ?: manga.asMangaCover()
                     } else {
                         null
@@ -1390,6 +1403,8 @@ private fun LazyListScope.sharedChapterItems(
                     thumbnailFallback = manga.asMangaCover().takeIf { item.chapter.details.thumbnail != null },
                     thumbnailRatio = thumbnailRatio,
                     locked = locked,
+                    language = item.chapter.details.language?.takeIf { showLanguage },
+                    note = item.chapter.details.note,
                     // KMK <--
                     read = item.chapter.read,
                     bookmark = item.chapter.bookmark,
