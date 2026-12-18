@@ -94,6 +94,19 @@ class ShikimoriApi(
         }
     }
 
+    // KMK -->
+    suspend fun searchById(id: Long): TrackSearch {
+        return withIOContext {
+            with(json) {
+                authClient.newCall(GET("$API_URL/mangas/$id"))
+                    .awaitSuccess()
+                    .parseAs<SMManga>()
+                    .toTrack(trackId)
+            }
+        }
+    }
+    // KMK <--
+
     suspend fun findLibManga(track: Track, userId: String): Track? {
         return withIOContext {
             val urlMangas = "$API_URL/mangas".toUri().buildUpon()

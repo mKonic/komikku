@@ -292,6 +292,9 @@ data class TrackInfoDialogHomeScreen(
                 if (trackPreferences.resolveUsingSourceMetadata().get()) {
                     // Check if the tracker id is contained in the metadata
                     val result = getTrackerIdFromMetadata(item.tracker.id)
+                        // KMK -->
+                        ?: getTrackerIdFromDetails(item.tracker.id)
+                    // KMK <--
                     if (result != null) {
                         mutableState.update { it.copy(isLoading = true) }
 
@@ -341,6 +344,19 @@ data class TrackInfoDialogHomeScreen(
                 return null
             }
         }
+
+        // KMK -->
+        /** The id a tachiyomix 1.7 source gives, from the entry's own source or one merged into it. */
+        private suspend fun getTrackerIdFromDetails(trackerId: Long): String? {
+            val tracker = trackerManager.mangaTrackerOf(trackerId) ?: return null
+            val mangaIds = if (sourceId == MERGED_SOURCE_ID) {
+                getMergedReferencesById.await(mangaId).mapNotNull { it.mangaId }
+            } else {
+                listOf(mangaId)
+            }
+            return mangaIds.firstNotNullOfOrNull { getMangaById.await(it)?.details?.trackers?.get(tracker) }
+        }
+        // KMK <--
 
         suspend fun registerTrackingById(trackerId: Long, remoteId: String): Boolean {
             trackerManager.get(trackerId)?.let { tracker ->

@@ -68,7 +68,28 @@ data class KitsuListSearchItemDataAttributes(
 data class KitsuListSearchItemIncluded(
     val id: Long,
     val attributes: KitsuListSearchItemIncludedAttributes,
+) {
+    // KMK -->
+    fun toTrack(): TrackSearch = TrackSearch.create(TrackerManager.KITSU).apply {
+        remote_id = this@KitsuListSearchItemIncluded.id
+        title = attributes.canonicalTitle
+        total_chapters = attributes.chapterCount ?: 0
+        cover_url = attributes.posterImage?.original ?: ""
+        summary = attributes.synopsis ?: ""
+        tracking_url = KitsuApi.mangaUrl(remote_id)
+        publishing_status = attributes.status
+        publishing_type = attributes.mangaType ?: ""
+        start_date = attributes.startDate ?: ""
+    }
+    // KMK <--
+}
+
+// KMK -->
+@Serializable
+data class KitsuMangaResult(
+    val data: KitsuListSearchItemIncluded,
 )
+// KMK <--
 
 @Serializable
 data class KitsuListSearchItemIncludedAttributes(

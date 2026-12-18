@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeList
 import eu.kanade.tachiyomi.data.track.shikimori.Shikimori
 import eu.kanade.tachiyomi.data.track.suwayomi.Suwayomi
 import kotlinx.coroutines.flow.combine
+import tachiyomi.domain.manga.model.MangaTracker
 
 class TrackerManager {
 
@@ -48,6 +49,19 @@ class TrackerManager {
     }
 
     fun get(id: Long) = trackers.find { it.id == id }
+
+    // KMK -->
+    /** The [MangaTracker] whose ids the tracker [id] takes, or null when a source can't know them. */
+    fun mangaTrackerOf(id: Long): MangaTracker? = when (id) {
+        myAnimeList.id -> MangaTracker.MyAnimeList
+        aniList.id -> MangaTracker.AniList
+        kitsu.id -> MangaTracker.Kitsu
+        shikimori.id -> MangaTracker.Shikimori
+        bangumi.id -> MangaTracker.Bangumi
+        mangaUpdates.id -> MangaTracker.MangaUpdates
+        else -> null
+    }
+    // KMK <--
 
     fun getAll(ids: Set<Long>) = trackers.filter { it.id in ids }
 }

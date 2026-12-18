@@ -114,6 +114,19 @@ class BangumiApi(
         }
     }
 
+    // KMK -->
+    suspend fun searchById(id: Long): TrackSearch {
+        return withIOContext {
+            with(json) {
+                authClient.newCall(GET("$API_URL/v0/subjects/$id"))
+                    .awaitSuccess()
+                    .parseAs<BGMSubject>()
+                    .toTrackSearch(trackId)
+            }
+        }
+    }
+    // KMK <--
+
     suspend fun statusLibManga(track: Track, username: String): Track? {
         return withIOContext {
             val url = "$API_URL/v0/users/$username/collections/${track.remote_id}"

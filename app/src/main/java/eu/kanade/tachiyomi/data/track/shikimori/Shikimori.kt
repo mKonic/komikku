@@ -8,8 +8,10 @@ import eu.kanade.tachiyomi.data.track.DeletableTracker
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.shikimori.dto.SMOAuth
+import exh.log.xLogW
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
@@ -85,6 +87,21 @@ class Shikimori(id: Long) : BaseTracker(id, "Shikimori"), DeletableTracker {
             add(track)
         }
     }
+
+    // KMK -->
+    override suspend fun searchById(id: String): TrackSearch? {
+        // Its urls can put a letter before the number, like z2
+        val remoteId = id.trimStart { it.isLetter() }.toLongOrNull() ?: return null
+        return try {
+            api.searchById(remoteId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            xLogW("Error during searchById '$id': ${e.message}", e)
+            null
+        }
+    }
+    // KMK <--
 
     override suspend fun search(query: String): List<TrackSearch> {
         return api.search(query)
