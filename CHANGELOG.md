@@ -20,6 +20,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - An entry without a reading mode of its own opens in the one its source suggests, before the default reading mode
   and the automatic long strip guess.
 - Chapters a source marks as locked show a lock and aren't downloaded, until the source unlocks them.
+- The entry screen shows what newer extensions tell about a title: its rating, banner, alternative titles, content
+  rating, languages, views, links and more. Chapters show their volume, language and note.
+- Tracking links an entry straight away when its source knows the tracker's id, on AniList, MyAnimeList, MangaUpdates,
+  Kitsu, Shikimori and Bangumi.
+- Suggestions use the related titles newer extensions give.
+- Reader setting "Play chapter music", for sources whose chapters have music. Off by default; downloaded chapters play
+  none.
 
 ### Fixed
 - The splash screen shows the logo on its own again; the ringed icon was clipped into a polygon on some phones and
