@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.source.model.SManga
 import exh.log.maybeInjectEHLogger
 import exh.pref.DelegateSourcePreferences
 import exh.source.DelegatedHttpSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -324,6 +325,7 @@ abstract class HttpSource : CatalogueSource {
      * @return the related mangas for the current manga, or empty if a source doesn't support related mangas.
      */
     override suspend fun fetchRelatedMangaList(manga: SManga): List<SManga> {
+        updateRelated(manga)?.let { return it }
         if (relatedMangaListUnsupported) return emptyList()
 
         return try {
@@ -337,6 +339,28 @@ abstract class HttpSource : CatalogueSource {
             emptyList()
         }
     }
+
+    /**
+     * The [SMangaUpdate.related] a tachiyomix 1.7 source gives, or null when it has none to give. Neither the details
+     * nor the chapters are asked for, so nothing else is fetched; a source that never sets it is only asked once.
+     */
+    private suspend fun updateRelated(manga: SManga): List<SManga>? {
+        if (updateRelatedUnsupported) return null
+
+        val related = try {
+            getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = false).related
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Not an answer: the source may just be unreachable, so it's asked again next time
+            return null
+        }
+        if (related == null) updateRelatedUnsupported = true
+        return related?.invoke()
+    }
+
+    @Volatile
+    private var updateRelatedUnsupported = false
 
     /**
      * Set once the source turns out to have neither [relatedMangaListParse] nor [popularMangaParse]: the defaults of

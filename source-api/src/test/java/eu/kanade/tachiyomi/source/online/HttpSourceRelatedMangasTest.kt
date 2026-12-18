@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.source.online
 
 import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
@@ -63,6 +65,25 @@ class HttpSourceRelatedMangasTest {
         }
 
         source.fetchRelatedMangaList(manga).shouldBeEmpty()
+        source.requests.get() shouldBe 0
+    }
+
+    @Test
+    fun `a tachiyomix 1_7 source gives its related mangas with the update, fetching nothing else`() = runBlocking<Unit> {
+        val source = object : TestSource() {
+            override suspend fun getMangaUpdate(
+                manga: SManga,
+                chapters: List<SChapter>,
+                fetchDetails: Boolean,
+                fetchChapters: Boolean,
+            ): SMangaUpdate {
+                fetchDetails shouldBe false
+                fetchChapters shouldBe false
+                return SMangaUpdate(manga, chapters, listOf(related))
+            }
+        }
+
+        source.fetchRelatedMangaList(manga) shouldBe listOf(related)
         source.requests.get() shouldBe 0
     }
 
