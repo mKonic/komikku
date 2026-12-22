@@ -136,6 +136,8 @@ class SourcePreferences(
 
     fun dataSaverServer() = preferenceStore.getString("data_saver_server", "")
 
+    fun dataSaverImagorServer() = preferenceStore.getString("data_saver_imagor_server", "")
+
     fun dataSaverColorBW() = preferenceStore.getBoolean("data_saver_color_bw", false)
 
     fun dataSaverExcludedSources() = preferenceStore.getStringSet("data_saver_excluded", emptySet())
@@ -146,6 +148,7 @@ class SourcePreferences(
         NONE,
         BANDWIDTH_HERO,
         WSRV_NL,
+        IMAGOR,
     }
 
     fun allowLocalSourceHiddenFolders() = preferenceStore.getBoolean("allow_local_source_hidden_folders", false)

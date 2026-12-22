@@ -137,6 +137,9 @@
     <string name="clean_orphaned_downloads">Clean orphaned</string>
     <string name="clean_read_downloads">Clean read</string>
     <string name="clean_read_entries_not_in_library">Clean entries not in library</string>
+    <string name="imagor">Imagor</string>
+    <string name="imagor_data_saver_server">Imagor server</string>
+    <string name="data_saver_imagor_server_summary">Server URL (requires unsigned URLs)</string>
     <string name="data_saver">Data Saver</string>
     <string name="data_saver_summary">Compress images before downloading or loading in reader</string>
     <string name="data_saver_downloader">Use data saver in the downloader</string>
