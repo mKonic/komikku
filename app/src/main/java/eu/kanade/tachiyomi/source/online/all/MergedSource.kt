@@ -110,6 +110,12 @@ class MergedSource : HttpSource() {
         }
     }
 
+    suspend fun coverSource(mangaId: Long): HttpSource? {
+        val children = getMergedReferencesById.await(mangaId).filter { it.mangaSourceId != MERGED_SOURCE_ID }
+        val info = children.firstOrNull { it.isInfoManga } ?: children.firstOrNull() ?: return null
+        return sourceManager.get(info.mangaSourceId) as? HttpSource
+    }
+
     suspend fun fetchChaptersAndSync(manga: Manga, downloadChapters: Boolean = true): List<Chapter> {
         val mangaReferences = getMergedReferencesById.await(manga.id)
         require(mangaReferences.isNotEmpty()) {
