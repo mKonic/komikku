@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.source.online.all.EHentai
 import eu.kanade.tachiyomi.util.system.toast
 import exh.GalleryAddEvent
 import exh.GalleryAdder
+import exh.eh.EHentaiUpdateHelper
 import exh.eh.EHentaiUpdateWorker
 import exh.log.ResettableLogger
 import exh.log.safeXLogTag
@@ -37,6 +38,7 @@ import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.category.interactor.UpdateCategory
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.category.model.CategoryUpdate
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.FavoriteEntry
@@ -69,6 +71,8 @@ class FavoritesSyncHelper(val context: Context) {
     private val storage by lazy { LocalFavoritesStorage() }
 
     private val galleryAdder by lazy { GalleryAdder() }
+    private val updateHelper by lazy { EHentaiUpdateHelper(context) }
+    private val getChaptersByMangaId: GetChaptersByMangaId by injectLazy()
 
     private val throttleManager by lazy { ThrottleManager() }
 
@@ -122,6 +126,9 @@ class FavoritesSyncHelper(val context: Context) {
         val favorites = try {
             status.value = FavoritesSyncStatus.Processing.DownloadingFavorites
             exh.fetchFavorites()
+        } catch (_: EHentai.NotLoggedInException) {
+            status.value = FavoritesSyncStatus.SyncError.NotLoggedInSyncError
+            return
         } catch (e: Exception) {
             status.value = FavoritesSyncStatus.SyncError.FailedToFetchFavorites
             logger()?.e(context.stringResource(SYMR.strings.favorites_sync_could_not_fetch), e)
@@ -256,9 +263,8 @@ class FavoritesSyncHelper(val context: Context) {
 
         for (i in 1..retryCount) {
             try {
-                val resp = withIOContext { exh.client.newCall(request).await() }
-
-                if (resp.isSuccessful) {
+                val successful = withIOContext { exh.client.newCall(request).await().use { it.isSuccessful } }
+                if (successful) {
                     success = true
                     break
                 }
@@ -397,7 +403,14 @@ class FavoritesSyncHelper(val context: Context) {
                     throw IgnoredException(error)
                 }
             } else if (result is GalleryAddEvent.Success) {
-                insertedMangaCategories += categories[it.category].id to result.manga
+                val manga = result.manga
+                val chapters = getChaptersByMangaId.await(manga.id)
+                val target = if (chapters.isEmpty()) {
+                    manga
+                } else {
+                    updateHelper.findAcceptedRootAndDiscardOthers(manga.source, chapters).first.manga
+                }
+                insertedMangaCategories += categories[it.category].id to target
             }
         }
 

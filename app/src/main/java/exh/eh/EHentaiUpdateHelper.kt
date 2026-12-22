@@ -3,9 +3,6 @@ package exh.eh
 import android.content.Context
 import eu.kanade.domain.manga.interactor.UpdateManga
 import exh.metadata.metadata.EHentaiSearchMetadata
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonObject
 import mihon.core.common.extensions.EMPTY
 import tachiyomi.domain.category.interactor.GetCategories
@@ -28,14 +25,15 @@ import tachiyomi.domain.manga.model.MangaUpdate
 import uy.kohesive.injekt.injectLazy
 import java.io.File
 
-data class ChapterChain(val manga: Manga, val chapters: List<Chapter>, val history: List<History>)
+data class ChapterChain(val manga: Manga, val chapters: List<Chapter>)
 
 class EHentaiUpdateHelper(context: Context) {
-    val parentLookupTable =
+    val parentLookupTable by lazy {
         MemAutoFlushingLookupTable(
             File(context.filesDir, "exh-plt.maftable"),
             GalleryEntry.Serializer(),
         )
+    }
     private val getChapterByUrl: GetChapterByUrl by injectLazy()
     private val getChaptersByMangaId: GetChaptersByMangaId by injectLazy()
     private val getManga: GetManga by injectLazy()
@@ -51,7 +49,7 @@ class EHentaiUpdateHelper(context: Context) {
     /**
      * @param chapters Cannot be an empty list!
      *
-     * @return Triple<Accepted, Discarded, HasNew>
+     * @return Triple<Accepted, Discarded, AddedChapters>
      */
     suspend fun findAcceptedRootAndDiscardOthers(
         sourceId: Long,
@@ -64,104 +62,79 @@ class EHentaiUpdateHelper(context: Context) {
             }
             .distinct()
             .mapNotNull { mangaId ->
-                coroutineScope {
-                    val manga = async(Dispatchers.IO) {
-                        getManga.await(mangaId)
-                    }
-                    val chapterList = async(Dispatchers.IO) {
-                        getChaptersByMangaId.await(mangaId)
-                    }
-                    val history = async(Dispatchers.IO) {
-                        getHistory.await(mangaId)
-                    }
-                    ChapterChain(
-                        manga.await() ?: return@coroutineScope null,
-                        chapterList.await(),
-                        history.await(),
-                    )
-                }
+                val manga = getManga.await(mangaId)?.takeIf { it.source == sourceId } ?: return@mapNotNull null
+                ChapterChain(manga, getChaptersByMangaId.await(mangaId))
             }
-            .filter { it.manga.source == sourceId }
 
         // Accept oldest chain
         val accepted = chains.minBy { it.manga.id }
 
         val toDiscard = chains.filter { it.manga.favorite && it.manga.id != accepted.manga.id }
+        if (toDiscard.isEmpty()) return Triple(accepted, emptyList(), emptyList())
+
         val mangaUpdates = mutableListOf<MangaUpdate>()
-
         val chainsAsChapters = chains.flatMap { it.chapters }
-        val chainsAsHistory = chains.flatMap { it.history }
+        val chainsAsHistory = chains.flatMap { getHistory.await(it.manga.id) }
+        val (chapterUpdates, newChapters) = mergeGalleryChapters(
+            accepted,
+            toDiscard,
+            chainsAsChapters.maxOfOrNull { it.lastPageRead } ?: 0L,
+        )
 
-        return if (toDiscard.isNotEmpty()) {
-            // Copy chain chapters to curChapters
-            val (chapterUpdates, newChapters, new) = getChapterList(accepted, toDiscard, chainsAsChapters)
-
-            toDiscard.forEach {
-                mangaUpdates += MangaUpdate(
-                    id = it.manga.id,
-                    favorite = false,
-                    dateAdded = 0,
-                )
-            }
-            if (!accepted.manga.favorite) {
-                mangaUpdates += MangaUpdate(
-                    id = accepted.manga.id,
-                    favorite = true,
-                    dateAdded = System.currentTimeMillis(),
-                )
-            }
-
-            val newAccepted = ChapterChain(accepted.manga, newChapters, emptyList())
-            val rootsToMutate = toDiscard + newAccepted
-
-            // Apply changes to all manga
-            updateManga.awaitAll(mangaUpdates)
-            // Insert new chapters for accepted manga
-            chapterRepository.updateAll(chapterUpdates)
-            chapterRepository.addAll(newChapters)
-
-            val (newHistory, deleteHistory) = getHistory(
-                getChaptersByMangaId.await(accepted.manga.id),
-                chainsAsChapters,
-                chainsAsHistory,
+        toDiscard.forEach {
+            mangaUpdates += MangaUpdate(
+                id = it.manga.id,
+                favorite = false,
+                dateAdded = 0,
             )
-
-            // Delete the duplicate history first
-            // KMK -->
-            removeHistory.await(deleteHistory)
-            // KMK <--
-
-            // Insert new history
-            newHistory.forEach {
-                upsertHistory.await(it)
-            }
-
-            // Update favorites entry database
-            val favoriteEntryUpdate = getFavoriteEntryAlternative(accepted, toDiscard)
-            if (favoriteEntryUpdate != null) {
-                insertFavoriteEntryAlternative.await(favoriteEntryUpdate)
-            }
-
-            // Copy categories from all chains to accepted manga
-
-            val newCategories = rootsToMutate.flatMap { chapterChain ->
-                getCategories.await(chapterChain.manga.id).map { it.id }
-            }.distinct()
-            rootsToMutate.forEach {
-                setMangaCategories.await(it.manga.id, newCategories)
-            }
-
-            Triple(newAccepted, toDiscard, newChapters)
-        } else {
-            /*val notNeeded = chains.filter { it.manga.id != accepted.manga.id }
-            val (newChapters, new) = getChapterList(accepted, notNeeded, chainsAsChapters)
-            val newAccepted = ChapterChain(accepted.manga, newChapters)
-
-            // Insert new chapters for accepted manga
-            db.insertChapters(newAccepted.chapters).await()*/
-
-            Triple(accepted, emptyList(), emptyList())
         }
+        if (!accepted.manga.favorite) {
+            mangaUpdates += MangaUpdate(
+                id = accepted.manga.id,
+                favorite = true,
+                dateAdded = System.currentTimeMillis(),
+            )
+        }
+
+        val newAccepted = ChapterChain(accepted.manga, newChapters)
+        val rootsToMutate = toDiscard + newAccepted
+
+        // Apply changes to all manga
+        updateManga.awaitAll(mangaUpdates)
+        // Insert new chapters for accepted manga
+        chapterRepository.updateAll(chapterUpdates)
+        chapterRepository.addAll(newChapters)
+
+        val (newHistory, deleteHistory) = getHistory(
+            getChaptersByMangaId.await(accepted.manga.id),
+            chainsAsChapters,
+            chainsAsHistory,
+        )
+
+        // Delete the duplicate history first
+        // KMK -->
+        removeHistory.await(deleteHistory)
+        // KMK <--
+
+        // Insert new history
+        upsertHistory.awaitAll(newHistory)
+
+        // Update favorites entry database
+        val favoriteEntryUpdate = getFavoriteEntryAlternative(accepted, toDiscard)
+        if (favoriteEntryUpdate != null) {
+            insertFavoriteEntryAlternative.await(favoriteEntryUpdate)
+        }
+
+        // Copy categories from all chains to accepted manga
+
+        val newCategories = rootsToMutate.flatMap { chapterChain ->
+            getCategories.await(chapterChain.manga.id).map { it.id }
+        }.distinct()
+        rootsToMutate.forEach {
+            setMangaCategories.await(it.manga.id, newCategories)
+        }
+
+        return Triple(newAccepted, toDiscard, newChapters)
     }
 
     private fun getFavoriteEntryAlternative(
@@ -186,7 +159,8 @@ class EHentaiUpdateHelper(context: Context) {
         chainsAsChapters: List<Chapter>,
         chainsAsHistory: List<History>,
     ): Pair<List<HistoryUpdate>, List<Long>> {
-        val history = chainsAsHistory.groupBy { history -> chainsAsChapters.find { it.id == history.chapterId }?.url }
+        val urlByChapterId = chainsAsChapters.associate { it.id to it.url }
+        val history = chainsAsHistory.groupBy { urlByChapterId[it.chapterId] }
         val newHistory = currentChapters.mapNotNull { chapter ->
             val newHistory = history[chapter.url]
                 ?.maxByOrNull {
@@ -199,97 +173,63 @@ class EHentaiUpdateHelper(context: Context) {
                 null
             }
         }
-        val currentChapterIds = currentChapters.map { it.id }
+        val currentChapterIds = currentChapters.mapTo(mutableSetOf()) { it.id }
         val historyToDelete = chainsAsHistory.filterNot { it.chapterId in currentChapterIds }
             .map { it.id }
         return newHistory to historyToDelete
     }
+}
 
-    private fun getChapterList(
-        accepted: ChapterChain,
-        toDiscard: List<ChapterChain>,
-        chainsAsChapters: List<Chapter>,
-    ): Triple<List<ChapterUpdate>, List<Chapter>, Boolean> {
-        var new = false
-        return toDiscard
-            .flatMap { chain ->
-                chain.chapters
-            }
-            .fold(accepted.chapters) { curChapters, chapter ->
-                val newLastPageRead = chainsAsChapters.maxOfOrNull { it.lastPageRead }
-
-                if (curChapters.any { it.url == chapter.url }) {
-                    curChapters.map {
-                        if (it.url == chapter.url) {
-                            val read = it.read || chapter.read
-                            var lastPageRead = it.lastPageRead.coerceAtLeast(chapter.lastPageRead)
-                            if (newLastPageRead != null && lastPageRead <= 0) {
-                                lastPageRead = newLastPageRead
-                            }
-                            val bookmark = it.bookmark || chapter.bookmark
-                            it.copy(
-                                read = read,
-                                lastPageRead = lastPageRead,
-                                bookmark = bookmark,
-                            )
-                        } else {
-                            it
-                        }
-                    }
-                } else {
-                    new = true
-                    curChapters + Chapter(
-                        id = -1,
-                        mangaId = accepted.manga.id,
-                        url = chapter.url,
-                        name = chapter.name,
-                        read = chapter.read,
-                        bookmark = chapter.bookmark,
-                        lastPageRead = if (newLastPageRead != null && chapter.lastPageRead <= 0) {
-                            newLastPageRead
-                        } else {
-                            chapter.lastPageRead
-                        },
-                        dateFetch = chapter.dateFetch,
-                        dateUpload = chapter.dateUpload,
-                        chapterNumber = -1.0,
-                        scanlator = null,
-                        sourceOrder = -1,
-                        lastModifiedAt = 0,
-                        version = 0,
-                        memo = JsonObject.EMPTY,
-                    )
-                }
-            }
-            .sortedBy { it.dateUpload }
-            .let { chapters ->
-                val updates = mutableListOf<ChapterUpdate>()
-                val newChapters = mutableListOf<Chapter>()
-                chapters.mapIndexed { index, chapter ->
-                    val name = "v${index + 1}: " + chapter.name.substringAfter(" ")
-                    val chapterNumber = index + 1.0
-                    val sourceOrder = chapters.lastIndex - index.toLong()
-                    when (chapter.id) {
-                        -1L -> newChapters.add(
-                            chapter.copy(
-                                name = name,
-                                chapterNumber = chapterNumber,
-                                sourceOrder = sourceOrder,
-                            ),
-                        )
-                        else -> updates.add(
-                            ChapterUpdate(
-                                id = chapter.id,
-                                name = name.takeUnless { chapter.name == it },
-                                chapterNumber = chapterNumber.takeUnless { chapter.chapterNumber == it },
-                                sourceOrder = sourceOrder.takeUnless { chapter.sourceOrder == it },
-                            ),
-                        )
-                    }
-                }
-                Triple(updates.toList(), newChapters.toList(), new)
-            }
+/** Merge every version of a gallery once, including changes to an existing chapter's progress. */
+internal fun mergeGalleryChapters(
+    accepted: ChapterChain,
+    toDiscard: List<ChapterChain>,
+    furthestPage: Long,
+): Pair<List<ChapterUpdate>, List<Chapter>> {
+    val original = accepted.chapters.associateBy { it.url }
+    val byUrl = original.toMutableMap()
+    for (chain in toDiscard) {
+        for (chapter in chain.chapters) {
+            val existing = byUrl[chapter.url]
+            val progress = maxOf(existing?.lastPageRead ?: 0L, chapter.lastPageRead)
+            val base = existing ?: chapter.copy(
+                id = -1,
+                mangaId = accepted.manga.id,
+                scanlator = null,
+                lastModifiedAt = 0,
+                version = 0,
+                memo = JsonObject.EMPTY,
+            )
+            byUrl[chapter.url] = base.copy(
+                read = base.read || chapter.read,
+                bookmark = base.bookmark || chapter.bookmark,
+                lastPageRead = if (progress > 0) progress else furthestPage,
+            )
+        }
     }
+    val chapters = byUrl.values.sortedBy { it.dateUpload }
+    val updates = mutableListOf<ChapterUpdate>()
+    val added = mutableListOf<Chapter>()
+    chapters.forEachIndexed { index, chapter ->
+        val name = "v${index + 1}: " + chapter.name.substringAfter(" ")
+        val number = index + 1.0
+        val order = chapters.lastIndex - index.toLong()
+        val old = original[chapter.url]
+        if (old == null) {
+            added += chapter.copy(name = name, chapterNumber = number, sourceOrder = order)
+        } else {
+            updates += ChapterUpdate(
+                id = old.id,
+                name = name.takeUnless { it == old.name },
+                chapterNumber = number.takeUnless { it == old.chapterNumber },
+                sourceOrder = order.takeUnless { it == old.sourceOrder },
+                read = chapter.read.takeUnless { it == old.read },
+                bookmark = chapter.bookmark.takeUnless { it == old.bookmark },
+                lastPageRead = chapter.lastPageRead.takeUnless { it == old.lastPageRead },
+            )
+        }
+    }
+    return updates to added
 }
 
 data class GalleryEntry(val gId: String, val gToken: String) {

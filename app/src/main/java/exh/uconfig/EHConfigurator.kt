@@ -117,12 +117,12 @@ class EHConfigurator(val context: Context) {
         // Create profile in available slot
 
         val slot = availableProfiles.first()
-        val response = source.execProfileActions(
+        val setCookies = source.execProfileActions(
             "create",
             PROFILE_NAME,
             slot.toString(),
             1,
-        )
+        ).use { it.headers("Set-Cookie") }
 
         // Build new profile
         val form = EhUConfigBuilder().build(hathPerks)
@@ -133,18 +133,18 @@ class EHConfigurator(val context: Context) {
                 .url(source.uconfigUrl)
                 .post(form)
                 .build(),
-        ).awaitSuccess()
+        ).awaitSuccess().close()
 
         // Persist slot + sk
         source.spPref().set(slot)
 
-        val keyCookie = response.headers.toMultimap()["Set-Cookie"]?.find {
+        val keyCookie = setCookies.find {
             it.startsWith("sk=")
         }?.removePrefix("sk=")?.substringBefore(';')
-        val sessionCookie = response.headers.toMultimap()["Set-Cookie"]?.find {
+        val sessionCookie = setCookies.find {
             it.startsWith("s=")
         }?.removePrefix("s=")?.substringBefore(';')
-        val hathPerksCookie = response.headers.toMultimap()["Set-Cookie"]?.find {
+        val hathPerksCookie = setCookies.find {
             it.startsWith("hath_perks=")
         }?.removePrefix("hath_perks=")?.substringBefore(';')
 
