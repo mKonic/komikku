@@ -12,6 +12,23 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- Data Saver can use a self-hosted Imagor server and offers image quality settings below 10%.
+
+### Changed
+
+- Migrating custom entry info now copies edited details as well as the cover.
+
+### Fixed
+
+- Restoring a backup keeps the date added when an entry is already on the device.
+- Sync includes entries added directly to the library and repairs old refresh times that could override a library change.
+- Merged entries sync with their sources and load covers using the source that supplied the details.
+- Data Saver keeps image URLs with query parameters intact and respects the JPEG and greyscale settings.
+- Expired ExHentai cookies no longer look like an empty favorites list. Syncing duplicate gallery versions keeps
+  the category on the retained entry and carries over bookmarks and reading progress.
+
 ## [v1.22.0] - 2026-12-18
 ### Added
 - Browse settings: the highest content rating extensions may show, for extensions that support it. Raising it asks
