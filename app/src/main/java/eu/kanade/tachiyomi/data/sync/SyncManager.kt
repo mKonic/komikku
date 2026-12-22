@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupMergedMangaReference
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
@@ -17,6 +18,7 @@ import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
 import eu.kanade.tachiyomi.data.sync.service.WebDavSyncService
+import exh.source.MERGED_SOURCE_ID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
@@ -186,7 +188,7 @@ class SyncManager(
             return
         }
 
-        val (filteredFavorites, nonFavorites) = filterFavoritesAndNonFavorites(remoteBackup)
+        val (entriesToRestore, nonFavorites) = partitionBackup(remoteBackup)
         // KMK -->
         // Removals from the library are library entries too, which this device may not sync
         if (syncOptions.libraryEntries) {
@@ -196,7 +198,7 @@ class SyncManager(
 
         val newSyncData = backup.copy(
             // KMK -->
-            backupManga = filteredFavorites.onEach { it.dropPartsNotSynced(syncOptions) },
+            backupManga = entriesToRestore.onEach { it.dropPartsNotSynced(syncOptions) },
             // KMK <--
             backupCategories = remoteBackup.backupCategories,
             backupSources = remoteBackup.backupSources,
@@ -219,7 +221,7 @@ class SyncManager(
         )
 
         // It's local sync no need to restore data. (just update remote data)
-        if (filteredFavorites.isEmpty()) {
+        if (entriesToRestore.isEmpty()) {
             // update the sync timestamp
             syncPreferences.lastSyncTimestamp().set(Date().time)
             notifier.showSyncSuccess("Sync completed successfully")
@@ -298,11 +300,21 @@ class SyncManager(
     }
 
     private suspend fun getAllMangaThatNeedsSync(): List<Manga> {
-        return handler.awaitList { mangasQueries.getMangasWithFavoriteTimestamp(::mapManga) }
+        // KMK -->
+        val mangas = handler.awaitList { mangasQueries.getMangasWithFavoriteTimestamp(::mapManga) }
+        return withMergedChildren(mangas) { mergeId ->
+            handler.awaitList { mergedQueries.selectMergedMangasById(mergeId, ::mapManga) }
+        }
+        // KMK <--
     }
 
-    private suspend fun isMangaDifferent(localManga: Manga, remoteManga: BackupManga): Boolean {
-        // KMK: awaitList, so a chapter list that changes while it is read is read again
+    private suspend fun isMangaDifferent(
+        localManga: Manga,
+        remoteManga: BackupManga,
+        // KMK -->
+        compareLibraryState: Boolean,
+        // KMK <--
+    ): Boolean {
         val localChapters = handler.awaitList {
             chaptersQueries.getChaptersByMangaId(
                 localManga.id,
@@ -313,7 +325,6 @@ class SyncManager(
                 // KMK <--
             )
         }
-        val localCategories = getCategories.await(localManga.id).map { it.order }
 
         if (areChaptersDifferent(localChapters, remoteManga.chapters)) {
             return true
@@ -324,12 +335,15 @@ class SyncManager(
         }
 
         // KMK -->
+        if (!compareLibraryState) return false
+
         // The merge can take the library state from the other side without changing the version
         if (localManga.favorite != remoteManga.favorite) {
             return true
         }
         // KMK <--
 
+        val localCategories = getCategories.await(localManga.id).map { it.order }
         if (localCategories.toSet() != remoteManga.categories.toSet()) {
             return true
         }
@@ -357,57 +371,35 @@ class SyncManager(
         return false
     }
 
-    /**
-     * Filters the favorite and non-favorite manga from the backup and checks
-     * if the favorite manga is different from the local database.
-     * @param backup the Backup object containing the backup data.
-     * @return a Pair of lists, where the first list contains different favorite manga
-     * and the second list contains non-favorite manga.
-     */
-    private suspend fun filterFavoritesAndNonFavorites(backup: Backup): Pair<List<BackupManga>, List<BackupManga>> {
-        val favorites = mutableListOf<BackupManga>()
-        val nonFavorites = mutableListOf<BackupManga>()
-        val logTag = "filterFavoritesAndNonFavorites"
+    /** Children of merged entries may need restoring even when they aren't in the library. */
+    private suspend fun partitionBackup(backup: Backup): Pair<List<BackupManga>, List<BackupManga>> {
+        val logTag = "partitionBackup"
+        // KMK -->
+        val result: Pair<List<BackupManga>, List<BackupManga>>
+        // KMK <--
 
         val elapsedTimeMillis = measureTimeMillis {
             val databaseManga = getAllMangaFromDB()
             val localMangaMap = databaseManga.associateBy {
-                // A title can be edited on either side; source and url are what identify an entry.
                 Pair(it.source, it.url)
             }
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
 
-            backup.backupManga.forEach { remoteManga ->
-                val compositeKey = Pair(remoteManga.source, remoteManga.url)
-                val localManga = localMangaMap[compositeKey]
-                when {
-                    // Checks if the manga is in favorites and needs updating or adding
-                    remoteManga.favorite -> {
-                        if (localManga == null || isMangaDifferent(localManga, remoteManga)) {
-                            logcat(LogPriority.DEBUG, logTag) { "Adding to favorites: ${remoteManga.title}" }
-                            favorites.add(remoteManga)
-                        } else {
-                            logcat(LogPriority.DEBUG, logTag) { "Already up-to-date favorite: ${remoteManga.title}" }
-                        }
-                    }
-                    // Handle non-favorites
-                    !remoteManga.favorite -> {
-                        logcat(LogPriority.DEBUG, logTag) { "Adding to non-favorites: ${remoteManga.title}" }
-                        nonFavorites.add(remoteManga)
-                    }
-                }
-            }
+            result = partitionRemoteManga(backup.backupManga, localMangaMap, ::isMangaDifferent)
         }
 
+        // KMK -->
+        val (toRestore, nonFavorites) = result
+        // KMK <--
         val minutes = elapsedTimeMillis / 60000
         val seconds = (elapsedTimeMillis % 60000) / 1000
         logcat(LogPriority.DEBUG, logTag) {
-            "Filtering completed in ${minutes}m ${seconds}s. Favorites found: ${favorites.size}, " +
+            "Filtering completed in ${minutes}m ${seconds}s. Entries to restore: ${toRestore.size}, " +
                 "Non-favorites found: ${nonFavorites.size}"
         }
 
-        return Pair(favorites, nonFavorites)
+        return result
     }
 
     /**
@@ -422,7 +414,7 @@ class SyncManager(
         nonFavorites.forEach { nonFavorite ->
             val key = Pair(nonFavorite.source, nonFavorite.url)
             localMangaMap[key]?.let { localManga ->
-                if (localManga.favorite != nonFavorite.favorite) {
+                if (takesOutOfLibrary(localManga, nonFavorite)) {
                     val updatedManga = localManga.copy(favorite = nonFavorite.favorite)
                     mangaRestorer.updateManga(updatedManga)
                     // KMK -->
@@ -436,3 +428,91 @@ class SyncManager(
         }
     }
 }
+
+// KMK -->
+private typealias MangaKey = Pair<Long, String>
+
+private val BackupManga.isMergedLibraryEntry: Boolean
+    get() = favorite && source == MERGED_SOURCE_ID
+
+private val BackupMergedMangaReference.childKey: MangaKey
+    get() = Pair(mangaSourceId, mangaUrl)
+
+/**
+ * Adds the child entries of the merged library entries in [mangas], which sync needs to link a merged entry to its
+ * sources on another device. Sync otherwise sends only entries with a library change time, which children outside
+ * the library don't have.
+ */
+internal suspend fun withMergedChildren(
+    mangas: List<Manga>,
+    getChildren: suspend (mergeId: Long) -> List<Manga>,
+): List<Manga> {
+    val children = mangas
+        .filter { it.favorite && it.source == MERGED_SOURCE_ID }
+        .flatMap { getChildren(it.id) }
+    return if (children.isEmpty()) mangas else (mangas + children).distinctBy { it.id }
+}
+
+/**
+ * Splits the remote entries into the ones to restore and the ones outside the library.
+ *
+ * Library entries are restored when this device doesn't have them or has a different copy. The child entries of a
+ * merged library entry are restored outside the library the same way, so the merged entry's references can link to
+ * them, and a merged entry whose children this device lacked, in the library or not, is restored again to link the
+ * children it now gets.
+ */
+internal suspend fun partitionRemoteManga(
+    remoteMangas: List<BackupManga>,
+    localMangaMap: Map<MangaKey, Manga>,
+    isMangaDifferent: suspend (local: Manga, remote: BackupManga, compareLibraryState: Boolean) -> Boolean,
+): Pair<List<BackupManga>, List<BackupManga>> {
+    val toRestore = mutableListOf<BackupManga>()
+    val nonFavorites = mutableListOf<BackupManga>()
+
+    val childKeys = remoteMangas
+        .filter { it.isMergedLibraryEntry }
+        .flatMap { it.mergedMangaReferences }
+        .mapTo(mutableSetOf()) { it.childKey }
+    val newChildKeys = mutableSetOf<MangaKey>()
+
+    remoteMangas.forEach { remoteManga ->
+        val key = Pair(remoteManga.source, remoteManga.url)
+        val localManga = localMangaMap[key]
+        // A child can be in the library too; either way the merged entry has to be restored after it to link it
+        if (localManga == null && key in childKeys) {
+            newChildKeys.add(key)
+        }
+        if (remoteManga.favorite) {
+            if (localManga == null || isMangaDifferent(localManga, remoteManga, true)) {
+                toRestore.add(remoteManga)
+            }
+        } else {
+            nonFavorites.add(remoteManga)
+            if (key in childKeys && (localManga == null || isMangaDifferent(localManga, remoteManga, false))) {
+                toRestore.add(remoteManga)
+            }
+        }
+    }
+
+    if (newChildKeys.isNotEmpty()) {
+        val restoredKeys = toRestore.mapTo(mutableSetOf()) { Pair(it.source, it.url) }
+        remoteMangas
+            .filter { manga ->
+                manga.isMergedLibraryEntry &&
+                    Pair(manga.source, manga.url) !in restoredKeys &&
+                    manga.mergedMangaReferences.any { it.childKey in newChildKeys }
+            }
+            .forEach { toRestore.add(it) }
+    }
+
+    return Pair(toRestore, nonFavorites)
+}
+
+/**
+ * Whether a remote entry outside the library takes this device's copy out of the library. Only a removal carries a
+ * library change time: an entry sent without one, such as the child of a merged entry, says nothing about the library.
+ */
+internal fun takesOutOfLibrary(localManga: Manga, remoteManga: BackupManga): Boolean {
+    return localManga.favorite && !remoteManga.favorite && remoteManga.favoriteModifiedAt != null
+}
+// KMK <--
