@@ -28,6 +28,12 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Data Saver keeps image URLs with query parameters intact and respects the JPEG and greyscale settings.
 - Expired ExHentai cookies no longer look like an empty favorites list. Syncing duplicate gallery versions keeps
   the category on the retained entry and carries over bookmarks and reading progress.
+- Sites opened in WebView no longer see a phone when a source, or the default user agent setting, asks for a computer or
+  a tablet.
+
+### Other
+
+- Updated the image decoder and its libraries. JPEG XL images use a new decoder.
 
 ## [v1.22.0] - 2026-12-18
 ### Added
