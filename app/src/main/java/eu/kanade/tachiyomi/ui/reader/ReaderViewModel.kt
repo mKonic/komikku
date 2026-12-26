@@ -106,8 +106,9 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.time.Instant
 import java.util.Date
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Presenter used by the activity to perform background operations.
@@ -262,7 +263,7 @@ class ReaderViewModel @JvmOverloads constructor(
     /**
      * The time the chapter was started reading
      */
-    private var chapterReadStartTime: Long? = null
+    private var chapterReadStartTime: TimeMark? = null
 
     private var chapterToDownload: Download? = null
 
@@ -972,7 +973,7 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     fun restartReadTimer() {
-        chapterReadStartTime = Instant.now().toEpochMilli()
+        chapterReadStartTime = TimeSource.Monotonic.markNow()
     }
 
     // KMK -->
@@ -1001,7 +1002,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
             val chapterId = readerChapter.chapter.id!!
             val endTime = Date()
-            val sessionReadDuration = chapterReadStartTime?.let { endTime.time - it } ?: 0
+            val sessionReadDuration = chapterReadStartTime?.elapsedNow()?.inWholeMilliseconds ?: 0
             // Before the save: an overlapping one would count the same session again.
             chapterReadStartTime = null
 
