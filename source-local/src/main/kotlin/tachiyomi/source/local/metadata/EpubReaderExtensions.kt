@@ -3,9 +3,7 @@ package tachiyomi.source.local.metadata
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import mihon.core.archive.EpubReader
-import java.text.ParseException
-import java.text.SimpleDateFormat
-import java.util.Locale
+import tachiyomi.source.local.epubDateMillis
 
 /**
  * Fills manga and chapter metadata using this epub file's metadata.
@@ -34,15 +32,5 @@ fun EpubReader.fillMetadata(manga: SManga, chapter: SChapter) {
         chapter.scanlator = creator.text()
     }
 
-    if (date != null) {
-        val dateFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.getDefault())
-        try {
-            val parsedDate = dateFormat.parse(date.text())
-            if (parsedDate != null) {
-                chapter.date_upload = parsedDate.time
-            }
-        } catch (e: ParseException) {
-            // Empty
-        }
-    }
+    date?.text()?.let { epubDateMillis(it) }?.let { chapter.date_upload = it }
 }
