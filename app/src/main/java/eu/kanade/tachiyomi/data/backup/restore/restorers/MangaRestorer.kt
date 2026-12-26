@@ -16,6 +16,7 @@ import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.data.UpdateStrategyColumnAdapter
 import tachiyomi.data.manga.MangaMapper
 import tachiyomi.data.manga.MergedMangaMapper
+import tachiyomi.data.track.TrackDates
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
@@ -542,8 +543,8 @@ class MangaRestorer(
                         track.status,
                         track.score,
                         track.remoteUrl,
-                        track.startDate,
-                        track.finishDate,
+                        TrackDates.store(track.trackerId, track.startDate),
+                        TrackDates.store(track.trackerId, track.finishDate),
                         track.private,
                         track.id,
                     )
