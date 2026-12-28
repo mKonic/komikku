@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.network.interceptor.CloudflareInterceptor
 import eu.kanade.tachiyomi.network.interceptor.MangaDexUserAgentInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UncaughtExceptionInterceptor
 import eu.kanade.tachiyomi.network.interceptor.UserAgentInterceptor
+import eu.kanade.tachiyomi.network.interceptor.isAndroidChrome
 import exh.log.EHLogLevel
 import exh.log.redactSensitiveHeaders
 import exh.pref.DelegateSourcePreferences
@@ -178,6 +179,8 @@ import kotlin.random.Random
         // KMK <--
 
         // KMK -->
+        builder.addNetworkInterceptor(WebViewProxy.okHttpAddressRecorder)
+
         if (EHLogLevel.isExtraLogging()) {
             // KMK <--
             val httpLoggingInterceptor = HttpLoggingInterceptor().apply {
@@ -206,7 +209,7 @@ import kotlin.random.Random
     /* SY --> */ open /* SY <-- */ val client /* KMK --> */ by lazy /* KMK <-- */ {
         clientBuilder()
             .addInterceptor(
-                CloudflareInterceptor(context, cookieJar, ::defaultUserAgentProvider),
+                CloudflareInterceptor(context, cookieJar, ::defaultUserAgentProvider, ::androidUserAgentProvider),
             )
             // KMK -->
             // FIXME (KMK): Dirty hack to fetch MangaDex covers
@@ -369,6 +372,13 @@ import kotlin.random.Random
         get() = client
 
     fun defaultUserAgentProvider() = preferences.defaultUserAgent().get().trim()
+
+    // KMK -->
+    /** The default user agent, or the one the app comes with if the user changed it to another browser's. */
+    private fun androidUserAgentProvider(): String {
+        return defaultUserAgentProvider().takeIf(::isAndroidChrome) ?: preferences.defaultUserAgent().defaultValue()
+    }
+    // KMK <--
 
     companion object {
         // KMK -->

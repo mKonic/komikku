@@ -103,7 +103,7 @@ fun EhLoginWebViewScreen(
             return@Scaffold
         }
 
-        // KMK: destroyed on dispose once its renderer is gone
+        // KMK: the screen closes only once
         val rendererGone = remember { AtomicBoolean(false) }
         val webClient = remember {
             object : AccompanistWebViewClient() {
@@ -130,7 +130,7 @@ fun EhLoginWebViewScreen(
                     state = state,
                     navigator = navigator,
                     // KMK -->
-                    onDispose = { if (rendererGone.get()) it.destroy() },
+                    onDispose = { it.destroy() },
                     // KMK <--
                     modifier = Modifier
                         .fillMaxSize()
