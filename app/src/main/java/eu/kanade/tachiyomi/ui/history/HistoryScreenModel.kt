@@ -5,9 +5,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.util.fastFilter
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.core.util.insertSeparators
+import eu.kanade.domain.chapter.model.applyFilters
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.presentation.history.HistoryUiModel
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -49,6 +52,7 @@ import tachiyomi.domain.history.service.HistoryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.interactor.GetDuplicateLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
+import tachiyomi.domain.manga.interactor.GetMergedMangaById
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.service.SourceManager
@@ -71,6 +75,9 @@ class HistoryScreenModel(
     private val sourceManager: SourceManager = Injekt.get(),
     // KMK -->
     private val historyPreferences: HistoryPreferences = Injekt.get(),
+    private val readerPreferences: ReaderPreferences = Injekt.get(),
+    private val downloadManager: DownloadManager = Injekt.get(),
+    private val getMergedMangaById: GetMergedMangaById = Injekt.get(),
     // KMK <--
 ) : ObservedStateScreenModel<HistoryScreenModel.State>(State()) {
 
@@ -149,9 +156,25 @@ class HistoryScreenModel(
                 .first()
                 .firstOrNull()
                 ?: return@withIOContext null
-            getNextChapters.awaitResumeTarget(top.mangaId, top.chapterId)
+            awaitResumeTarget(top.mangaId, top.chapterId)
         }
     }
+
+    // KMK -->
+    /** The chapter to resume with, passing over the ones the entry's filters hide when the reader would skip them too. */
+    private suspend fun awaitResumeTarget(mangaId: Long, chapterId: Long): Chapter? {
+        val nextChapters = getNextChapters.await(mangaId, chapterId, onlyUnread = false)
+        val next = nextChapters.firstOrNull() ?: return getNextChapters.awaitResumeTarget(mangaId, chapterId)
+        // An unfinished chapter was opened by choice, hidden or not
+        if (next.id == chapterId || !readerPreferences.skipFiltered().get()) return next
+
+        val manga = getManga.await(mangaId) ?: return next
+        val visibleIds = nextChapters
+            .applyFilters(manga, downloadManager, getMergedMangaById.await(mangaId).associateBy { it.id })
+            .mapTo(HashSet()) { it.id }
+        return nextChapters.firstOrNull { it.id in visibleIds } ?: next
+    }
+    // KMK <--
 
     fun resume(mangaId: Long, chapterId: Long) {
         screenModelScope.launchIO {
@@ -163,7 +186,7 @@ class HistoryScreenModel(
                 _events.send(Event.OpenChapter(lastRead, lastRead.lastPageRead.toInt()))
             } else {
                 // Nothing unread after it falls back to the first chapter rather than opening nothing.
-                _events.send(Event.OpenChapter(getNextChapters.awaitResumeTarget(mangaId, chapterId)))
+                _events.send(Event.OpenChapter(awaitResumeTarget(mangaId, chapterId)))
             }
         }
     }
