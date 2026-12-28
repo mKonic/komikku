@@ -59,8 +59,17 @@ class WebGpuViewerContinuous(
         // selecting that last page again.
         state.onViewport = onViewport@{ readThrough ->
             if (readThrough === lastReadThrough) return@onViewport
+            val chapter = (readThrough as? TransitionPage)?.prevChapter
+            // KMK --> until a page on screen ends, the one above it is reported, even if it was never read: right
+            // after opening a chapter that is the transition from the chapter before
+            if (chapter != null && chapter === viewerChapters?.prevChapter &&
+                (readThrough === state.getPage(-1) || readThrough === state.getPage(0))
+            ) {
+                return@onViewport
+            }
+            // KMK <--
             lastReadThrough = readThrough
-            val chapter = (readThrough as? TransitionPage)?.prevChapter ?: return@onViewport
+            if (chapter == null) return@onViewport
             val lastPage = chapter.pages?.lastOrNull() ?: return@onViewport
             activity.onPageSelected(lastPage)
         }
