@@ -1,0 +1,156 @@
+-- Merged entries count the chapters they show
+DROP VIEW IF EXISTS libraryView;
+
+CREATE VIEW libraryView AS
+SELECT
+    M.*,
+    coalesce(C.total, 0) AS totalCount,
+    coalesce(C.readCount, 0) AS readCount,
+    coalesce(C.latestUpload, 0) AS latestUpload,
+    coalesce(C.fetchedAt, 0) AS chapterFetchedAt,
+    coalesce(C.lastRead, 0) AS lastRead,
+    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
+    -- KMK -->
+    coalesce(C.bookmarkReadCount, 0) AS bookmarkedReadCount,
+    -- KMK <--
+    coalesce(MC.categories, '0') AS categories
+FROM mangas M
+LEFT JOIN (
+    SELECT
+        chapters.manga_id,
+        count(*) AS total,
+        sum(read) AS readCount,
+        coalesce(max(chapters.date_upload), 0) AS latestUpload,
+        coalesce(max(history.last_read), 0) AS lastRead,
+        coalesce(max(chapters.date_fetch), 0) AS fetchedAt,
+        sum(chapters.bookmark) AS bookmarkCount,
+        -- KMK -->
+        sum(CASE WHEN chapters.bookmark = 1 AND chapters.read = 1 THEN 1 ELSE 0 END) AS bookmarkReadCount,
+        -- KMK <--
+        excluded_scanlators.scanlator AS ex_scanlator
+    FROM chapters
+    LEFT JOIN excluded_scanlators
+    ON chapters.manga_id = excluded_scanlators.manga_id
+    AND chapters.scanlator = excluded_scanlators.scanlator
+    LEFT JOIN history
+    ON chapters._id = history.chapter_id
+    WHERE ex_scanlator IS NULL
+    GROUP BY chapters.manga_id
+) AS C
+ON M._id = C.manga_id
+LEFT JOIN (
+    SELECT manga_id, group_concat(category_id) AS categories
+    FROM mangas_categories
+    GROUP BY manga_id
+) AS MC
+ON MC.manga_id = M._id
+WHERE M.source <> 6969
+UNION
+SELECT
+    M.*,
+    coalesce(C.total, 0) AS totalCount,
+    coalesce(C.readCount, 0) AS readCount,
+    coalesce(C.latestUpload, 0) AS latestUpload,
+    coalesce(C.fetchedAt, 0) AS chapterFetchedAt,
+    coalesce(C.lastRead, 0) AS lastRead,
+    coalesce(C.bookmarkCount, 0) AS bookmarkCount,
+    -- KMK -->
+    coalesce(C.bookmarkReadCount, 0) AS bookmarkedReadCount,
+    -- KMK <--
+    coalesce(MC.categories, '0') AS categories
+FROM mangas M
+LEFT JOIN (
+    SELECT merged.manga_id,merged.merge_id
+    FROM merged
+    GROUP BY merged.merge_id
+) AS ME
+ON ME.merge_id = M._id
+LEFT JOIN(
+    -- KMK --> Counts the chapters the merged entry shows: its own excluded scanlators, without the duplicates its dedupe
+    -- mode drops. Must match GetMergedChaptersByMangaId.
+    WITH merged_chapters AS (
+        SELECT
+            ME.merge_id,
+            ME.sort_mode,
+            ME.priority,
+            chapters.*
+        FROM (
+            SELECT
+                merged.merge_id,
+                merged.manga_id,
+                min(merged.chapter_priority) AS priority,
+                coalesce(max(MS.chapter_sort_mode), 0) AS sort_mode
+            FROM merged
+            LEFT JOIN merged MS
+            ON MS.merge_id = merged.merge_id
+            AND MS.manga_source = 6969
+            GROUP BY merged.merge_id, merged.manga_id
+        ) AS ME
+        JOIN chapters
+        ON chapters.manga_id = ME.manga_id
+        LEFT JOIN excluded_scanlators
+        ON excluded_scanlators.manga_id = ME.merge_id
+        AND excluded_scanlators.scanlator = chapters.scanlator
+        WHERE excluded_scanlators.scanlator IS NULL
+    ),
+    -- The columns next to a lone min() or max() come from the row that has it
+    preferred_sources AS (
+        SELECT merge_id, chapter_number, manga_id, min(priority * 4294967296 + manga_id) AS rank
+        FROM merged_chapters
+        WHERE sort_mode = 1 AND chapter_number >= 0
+        GROUP BY merge_id, chapter_number
+    ),
+    only_sources AS (
+        SELECT merge_id, manga_id, max(chapter_count * 4294967296 - manga_id) AS rank
+        FROM (
+            SELECT merge_id, manga_id, count(*) AS chapter_count
+            FROM merged_chapters
+            WHERE sort_mode = 2
+            GROUP BY merge_id, manga_id
+        )
+        GROUP BY merge_id
+        UNION ALL
+        SELECT merge_id, min(manga_id) AS manga_id, highest AS rank
+        FROM (
+            SELECT merge_id, manga_id, max(chapter_number) AS highest
+            FROM merged_chapters
+            WHERE sort_mode = 3
+            GROUP BY merge_id, manga_id
+        ) AS H
+        WHERE highest = (
+            SELECT max(T.chapter_number) FROM merged_chapters T WHERE T.merge_id = H.merge_id
+        )
+        GROUP BY merge_id
+    )
+    SELECT
+        MC.merge_id,
+        count(*) AS total,
+        sum(MC.read) AS readCount,
+        coalesce(max(MC.date_upload), 0) AS latestUpload,
+        coalesce(max(history.last_read), 0) AS lastRead,
+        coalesce(max(MC.date_fetch), 0) AS fetchedAt,
+        sum(MC.bookmark) AS bookmarkCount,
+        sum(CASE WHEN MC.bookmark = 1 AND MC.read = 1 THEN 1 ELSE 0 END) AS bookmarkReadCount
+    FROM merged_chapters MC
+    LEFT JOIN preferred_sources PS
+    ON MC.sort_mode = 1
+    AND PS.merge_id = MC.merge_id
+    AND PS.chapter_number = MC.chapter_number
+    LEFT JOIN only_sources OS
+    ON MC.sort_mode IN (2, 3)
+    AND OS.merge_id = MC.merge_id
+    LEFT JOIN history
+    ON MC._id = history.chapter_id
+    WHERE (PS.manga_id IS NULL OR PS.manga_id = MC.manga_id)
+    AND (OS.manga_id IS NULL OR OS.manga_id = MC.manga_id)
+    GROUP BY MC.merge_id
+    -- KMK <--
+) AS C
+ON M._id = C.merge_id  -- ON ME.merge_id = C.merge_id
+LEFT JOIN (
+    SELECT manga_id, group_concat(category_id) AS categories
+    FROM mangas_categories
+    GROUP BY manga_id
+) AS MC
+ON MC.manga_id = M._id
+WHERE M.source = 6969;
