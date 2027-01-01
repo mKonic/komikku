@@ -9,6 +9,7 @@ SELECT
     mangas.favorite,
     mangas.cover_last_modified,
     chapters.chapter_number AS chapterNumber,
+    chapters.number AS exactNumber,
     -- KMK -->
     mangas.chapter_flags AS chapterFlags,
     chapters.read AS read,
@@ -64,6 +65,7 @@ source,
 favorite,
 cover_last_modified,
 chapterNumber,
+exactNumber,
 -- KMK -->
 read,
 lastPageRead,
@@ -114,6 +116,7 @@ source,
 favorite,
 cover_last_modified,
 chapterNumber,
+exactNumber,
 -- KMK -->
 read,
 lastPageRead,

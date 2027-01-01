@@ -211,6 +211,30 @@ class SyncChaptersWithSourceTest {
     }
 
     @Test
+    fun `chapter 1_10 is not chapter 1_1, and an exact decimal needs no text`() = runTest {
+        coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(presentChapter.copy(read = true, chapterNumber = 1.1))
+        every { libraryPreferences.markDuplicateReadChapterAsRead().get() } returns
+            setOf(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW)
+
+        syncChaptersWithSource.await(
+            listOf(
+                sourceChapter("/chapter-1-10", "Chapter 1.10", -1f),
+                sourceChapter(presentChapter.url, "Chapter 1.1", -1f),
+            ),
+            manga,
+            source,
+        )
+
+        coVerify {
+            chapterRepository.updateFromRemote(
+                any(),
+                match { added -> added.single().let { it.details.number == "1.10" && it.chapterNumber == 1.1 && !it.read } },
+                match { updated -> updated.all { it.details?.number == null } },
+            )
+        }
+    }
+
+    @Test
     fun `stores what a tachiyomix 1_7 source tells about a chapter, working out an unknown volume`() = runTest {
         coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(presentChapter)
         val locked = sourceChapter("/chapter-3", "Vol. 2 Chapter 3", 3f).apply {

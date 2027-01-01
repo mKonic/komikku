@@ -28,6 +28,7 @@ object HistoryMapper {
         isFavorite: Boolean,
         coverLastModified: Long,
         chapterNumber: Double,
+        exactNumber: String?,
         // KMK -->
         read: Boolean,
         lastPageRead: Long,
@@ -44,6 +45,7 @@ object HistoryMapper {
         ogTitle = title,
         // SY <--
         chapterNumber = chapterNumber,
+        exactNumber = exactNumber,
         // KMK -->
         read = read,
         lastPageRead = lastPageRead,

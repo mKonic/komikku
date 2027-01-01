@@ -51,10 +51,10 @@ class FilterChaptersForDownload(
         val readChaptersByNumber = existingChapters
             // SY <--
             .filter { it.read }
-            .groupBy { it.chapterNumber }
+            .groupBy { it.ordinal }
 
         return newChapters.filterNot { chapter ->
-            readChaptersByNumber[chapter.chapterNumber].orEmpty().any { it.isDuplicateOf(chapter) }
+            readChaptersByNumber[chapter.ordinal].orEmpty().any { it.isDuplicateOf(chapter) }
         }
     }
 

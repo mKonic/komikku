@@ -34,7 +34,8 @@ class SChapterDetailsTest {
     fun `what the source gives is kept`() {
         val unlockAt = Instant.fromEpochSeconds(1_800_000_000)
         val source = chapter {
-            volume = "2"
+            number = "1.10"
+            volume = "02"
             language = " EN "
             contentAccess = SChapter.ContentAccess.Scheduled(unlockAt)
             note = "  Season finale "
@@ -44,6 +45,7 @@ class SChapterDetailsTest {
         }
         val details = source.toChapterDetails()
         details shouldBe ChapterDetails(
+            number = "1.10",
             volume = "2",
             language = "en",
             contentAccess = ContentAccess.Scheduled(unlockAt),

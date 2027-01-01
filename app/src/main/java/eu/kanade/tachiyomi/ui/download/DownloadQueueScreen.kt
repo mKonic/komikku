@@ -156,7 +156,7 @@ object DownloadQueueScreen : Screen() {
                                             text = { Text(text = stringResource(MR.strings.action_asc)) },
                                             onClick = {
                                                 screenModel.reorderQueue(
-                                                    { it.chapter.chapterNumber },
+                                                    { it.chapter.ordinal },
                                                     false,
                                                 )
                                                 closeMenu()
@@ -166,7 +166,7 @@ object DownloadQueueScreen : Screen() {
                                             text = { Text(text = stringResource(MR.strings.action_desc)) },
                                             onClick = {
                                                 screenModel.reorderQueue(
-                                                    { it.chapter.chapterNumber },
+                                                    { it.chapter.ordinal },
                                                     true,
                                                 )
                                                 closeMenu()

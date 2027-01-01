@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.backup.models
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.protobuf.ProtoNumber
+import mihon.core.common.MangaOrdinal
 import mihon.core.common.extensions.JsonObjectEmptyBytes
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.domain.chapter.model.Chapter
@@ -10,6 +11,7 @@ import tachiyomi.domain.chapter.model.ChapterDetails
 import tachiyomi.domain.chapter.model.ChapterStats
 import tachiyomi.domain.chapter.model.ChapterThumbnail
 import tachiyomi.domain.chapter.model.ContentAccess
+import tachiyomi.domain.chapter.model.exactText
 import kotlin.time.Instant
 
 @Serializable
@@ -31,9 +33,10 @@ class BackupChapter(
     @ProtoNumber(11) var lastModifiedAt: Long = 0,
     @ProtoNumber(12) var version: Long = 0,
     @ProtoNumber(13) var memo: ByteArray = JsonObjectEmptyBytes,
-    // KMK --> tachiyomix 1.7 details, at Mihon's numbers so backups stay interchangeable. Mihon's 15 (number) and
-    // 16 (scanlators) are left out: it reads 9 and 3 when they're missing.
+    // KMK --> tachiyomix 1.7 details, at Mihon's numbers so backups stay interchangeable. Mihon's 16
+    // (scanlators) is left out, and 15 is only there when 9 isn't exact: it reads 3 and 9 when they're missing.
     @ProtoNumber(14) var volume: String? = null,
+    @ProtoNumber(15) var number: String? = null,
     @ProtoNumber(17) var language: String? = null,
     @ProtoNumber(18) var contentAccess: Int = 0,
     @ProtoNumber(19) var note: String? = null,
@@ -62,6 +65,7 @@ class BackupChapter(
             memo = MemoColumnAdapter.decode(this@BackupChapter.memo),
             // KMK -->
             details = ChapterDetails(
+                number = number?.let(MangaOrdinal::parse).exactText(),
                 volume = volume,
                 language = language,
                 contentAccess = ContentAccess.of(contentAccess, unlockAt?.let(Instant::fromEpochMilliseconds)),
@@ -103,6 +107,7 @@ val backupChapterMapper = {
         views: Long?,
         likes: Long?,
         hasMusic: Boolean,
+        number: String?,
     // KMK <--
     ->
     BackupChapter(
@@ -130,6 +135,7 @@ val backupChapterMapper = {
         views = views,
         likes = likes,
         hasMusic = hasMusic,
+        number = number,
         // KMK <--
     )
 }

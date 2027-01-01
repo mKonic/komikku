@@ -185,7 +185,7 @@ fun HistoryItem(
                     text = if (history.chapterNumber > -1) {
                         stringResource(
                             MR.strings.recent_manga_time,
-                            formatChapterNumber(history.chapterNumber),
+                            history.exactNumber ?: formatChapterNumber(history.chapterNumber),
                             readAt,
                         )
                     } else {

@@ -23,6 +23,7 @@ import mihon.core.archive.ArchiveReader
 import mihon.core.archive.ZipWriter
 import mihon.core.archive.archiveReader
 import mihon.core.archive.epubReader
+import mihon.core.common.MangaOrdinal
 import nl.adaptivity.xmlutil.core.AndroidXmlReader
 import nl.adaptivity.xmlutil.serialization.XML
 import tachiyomi.core.common.i18n.stringResource
@@ -531,7 +532,8 @@ class LocalSource(
         val comicInfo = parseComicInfo(stream)
 
         comicInfo.title?.let { chapter.name = it.value }
-        comicInfo.number?.value?.toFloatOrNull()?.let { chapter.chapter_number = it }
+        comicInfo.number?.value?.trim()?.let(MangaOrdinal::parse)?.takeIf { it.isKnown }
+            ?.let { chapter.number = it.toString() }
         comicInfo.translator?.let { chapter.scanlator = it.value }
         comicInfo.dateMillis()?.let { chapter.date_upload = it }
     }
@@ -616,9 +618,9 @@ class LocalSource(
                         chapterFile.nameWithoutExtension
                     }.orEmpty()
                     date_upload = chapterFile.lastModified()
-                    chapter_number = ChapterRecognition
+                    number = ChapterRecognition
                         .parseChapterNumber(manga.title, this.name, this.chapter_number.toDouble())
-                        .toFloat()
+                        ?.toString() ?: "nan"
 
                     try {
                         val format = Format.valueOf(chapterFile)

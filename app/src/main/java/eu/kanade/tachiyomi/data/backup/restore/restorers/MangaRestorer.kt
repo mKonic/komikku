@@ -319,6 +319,7 @@ class MangaRestorer(
                     chapter.details.stats.views,
                     chapter.details.stats.likes,
                     chapter.details.hasMusic,
+                    chapter.details.number,
                     // KMK <--
                 )
             }

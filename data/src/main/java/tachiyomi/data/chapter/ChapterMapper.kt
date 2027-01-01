@@ -37,6 +37,7 @@ object ChapterMapper {
         views: Long?,
         likes: Long?,
         hasMusic: Boolean,
+        number: String?,
     ): Chapter = Chapter(
         id = id,
         mangaId = mangaId,
@@ -54,6 +55,7 @@ object ChapterMapper {
         version = version,
         memo = memo,
         details = ChapterDetails(
+            number = number,
             volume = volume,
             language = language,
             contentAccess = ContentAccess.of(contentAccess.toInt(), unlockAt?.let(Instant::fromEpochMilliseconds)),

@@ -70,7 +70,9 @@ LEFT JOIN(
         SELECT
             ME.merge_id,
             ME.sort_mode,
-            ME.priority,
+            ME.priority * 4294967296 + ME.manga_id AS source_rank,
+            coalesce(chapters.number, chapters.chapter_number) AS exact_number,
+            nullif(chapters.volume, 'nan') AS known_volume,
             chapters.*
         FROM (
             SELECT
@@ -93,10 +95,26 @@ LEFT JOIN(
     ),
     -- The columns next to a lone min() or max() come from the row that has it
     preferred_sources AS (
-        SELECT merge_id, chapter_number, manga_id, min(priority * 4294967296 + manga_id) AS rank
+        SELECT merge_id, exact_number, min(source_rank) AS source_rank
         FROM merged_chapters
         WHERE sort_mode = 1 AND chapter_number >= 0
-        GROUP BY merge_id, chapter_number
+        GROUP BY merge_id, exact_number
+    ),
+    -- A chapter is only a duplicate within its volume, unless either volume is unknown
+    preferred_volumes AS (
+        SELECT merge_id, exact_number, known_volume, min(source_rank) AS source_rank
+        FROM merged_chapters
+        WHERE sort_mode = 1 AND chapter_number >= 0 AND known_volume IS NOT NULL
+        GROUP BY merge_id, exact_number, known_volume
+    ),
+    preferred_without_volume AS (
+        SELECT DISTINCT MC.merge_id, MC.exact_number
+        FROM merged_chapters MC
+        JOIN preferred_sources PS
+        ON PS.merge_id = MC.merge_id
+        AND PS.exact_number = MC.exact_number
+        AND PS.source_rank = MC.source_rank
+        WHERE MC.known_volume IS NULL
     ),
     only_sources AS (
         SELECT merge_id, manga_id, max(chapter_count * 4294967296 - manga_id) AS rank
@@ -133,13 +151,26 @@ LEFT JOIN(
     LEFT JOIN preferred_sources PS
     ON MC.sort_mode = 1
     AND PS.merge_id = MC.merge_id
-    AND PS.chapter_number = MC.chapter_number
+    AND PS.exact_number = MC.exact_number
+    LEFT JOIN preferred_volumes PV
+    ON MC.sort_mode = 1
+    AND PV.merge_id = MC.merge_id
+    AND PV.exact_number = MC.exact_number
+    AND PV.known_volume = MC.known_volume
+    LEFT JOIN preferred_without_volume PW
+    ON MC.sort_mode = 1
+    AND PW.merge_id = MC.merge_id
+    AND PW.exact_number = MC.exact_number
     LEFT JOIN only_sources OS
     ON MC.sort_mode IN (2, 3)
     AND OS.merge_id = MC.merge_id
     LEFT JOIN history
     ON MC._id = history.chapter_id
-    WHERE (PS.manga_id IS NULL OR PS.manga_id = MC.manga_id)
+    WHERE (
+        PS.source_rank IS NULL
+        OR PS.source_rank = MC.source_rank
+        OR (PW.merge_id IS NULL AND PV.source_rank = MC.source_rank)
+    )
     AND (OS.manga_id IS NULL OR OS.manga_id = MC.manga_id)
     GROUP BY MC.merge_id
     -- KMK <--

@@ -69,6 +69,7 @@ class MangaBackupCreator(
                         it.chapter_number, it.source_order, it.date_fetch, it.date_upload, it.last_modified_at,
                         it.version, it.is_syncing, it.memo, it.volume, it.language, it.content_access, it.unlock_at,
                         it.note, it.thumbnail_url, it.thumbnail_aspect_ratio, it.views, it.likes, it.has_music,
+                        it.number,
                     )
                 }
             } else {

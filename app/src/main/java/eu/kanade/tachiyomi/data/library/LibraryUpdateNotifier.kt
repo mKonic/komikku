@@ -345,8 +345,8 @@ class LibraryUpdateNotifier(
     private fun getNewChaptersDescription(chapters: Array<Chapter>): String {
         val displayableChapterNumbers = chapters
             .filter { it.isRecognizedNumber }
-            .sortedBy { it.chapterNumber }
-            .map { formatChapterNumber(it.chapterNumber) }
+            .sortedWith(Chapter.numberOrder)
+            .map { it.details.number ?: formatChapterNumber(it.chapterNumber) }
             .toSet()
 
         return when (displayableChapterNumbers.size) {

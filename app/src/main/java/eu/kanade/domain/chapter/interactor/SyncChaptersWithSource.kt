@@ -93,14 +93,14 @@ class SyncChaptersWithSource(
         // Recognize chapter numbers, from the whole list since names alone don't always tell.
         val recognizedChapters = preparedChapters
             .zip(ChapterRecognition.parseChapterNumbers(manga.title, preparedChapters)) { chapter, numbering ->
-                chapter.copy(
-                    chapterNumber = numbering.chapter?.let(ChapterRecognition::toDouble) ?: -1.0,
+                chapter
+                    .withNumber(numbering.number)
                     // KMK --> only an unknown volume is worked out; none stays none
-                    details = chapter.details.copy(
-                        volume = chapter.details.volume?.let { numbering.volume },
-                    ),
-                    // KMK <--
-                )
+                    .let {
+                        val volume = it.details.volume?.let { numbering.volume?.toString() }
+                        it.copy(details = it.details.copy(volume = volume))
+                    }
+                // KMK <--
             }
 
         val sourceUrls = recognizedChapters.mapTo(HashSet()) { it.url }
@@ -202,8 +202,8 @@ class SyncChaptersWithSource(
 
         val changedOrDuplicateReadUrls = mutableSetOf<String>()
 
-        val readChaptersByNumber = (dbChapters.filter { it.read } + siblingReadChapters).groupBy { it.chapterNumber }
-        val removedChaptersByNumber = removedChapters.groupBy { it.chapterNumber }
+        val readChaptersByNumber = (dbChapters.filter { it.read } + siblingReadChapters).groupBy { it.ordinal }
+        val removedChaptersByNumber = removedChapters.groupBy { it.ordinal }
 
         val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead().get()
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW)
@@ -216,13 +216,13 @@ class SyncChaptersWithSource(
 
             if (
                 markDuplicateAsRead &&
-                readChaptersByNumber[chapter.chapterNumber].orEmpty().any { it.isDuplicateOf(chapter) }
+                readChaptersByNumber[chapter.ordinal].orEmpty().any { it.isDuplicateOf(chapter) }
             ) {
                 changedOrDuplicateReadUrls.add(chapter.url)
                 chapter = chapter.copy(read = true)
             }
 
-            val removedDuplicates = removedChaptersByNumber[chapter.chapterNumber].orEmpty()
+            val removedDuplicates = removedChaptersByNumber[chapter.ordinal].orEmpty()
                 .filter { it.isDuplicateOf(chapter) }
             if (removedDuplicates.isEmpty()) return@map chapter
 

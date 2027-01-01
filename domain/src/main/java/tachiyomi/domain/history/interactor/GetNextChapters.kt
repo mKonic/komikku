@@ -171,7 +171,7 @@ private class HiddenChapterOrder(
 
         // Order tied chapters the same way. A merged manga sorted by source order keeps its merged order.
         if (isMerged && isSourceSort) return nextChapters
-        val resultSort = Comparator(chapterSort).thenBy { it.chapterNumber }
+        val resultSort = Comparator(chapterSort).then(Chapter.numberOrder)
         return nextChapters.sortedWith(if (isMerged) resultSort else resultSort.thenByDescending { it.sourceOrder })
     }
 
@@ -183,7 +183,7 @@ private class HiddenChapterOrder(
     private fun isAfter(chapter: Chapter): Boolean {
         if (chapter.isDuplicateOf(fromChapter)) return !fromChapter.read
         var order = if (isSourceSort) compareSourceOrder(chapter) else chapterSort(chapter, fromChapter)
-        if (order == 0) order = chapter.chapterNumber.compareTo(fromChapter.chapterNumber)
+        if (order == 0) order = Chapter.numberOrder.compare(chapter, fromChapter)
         if (order == 0 && !isSourceSort) order = compareSourceOrder(chapter)
         return order > 0
     }

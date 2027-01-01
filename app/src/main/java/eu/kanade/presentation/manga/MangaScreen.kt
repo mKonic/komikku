@@ -1355,7 +1355,7 @@ private fun LazyListScope.sharedChapterItems(
                 MangaChapterListItem(
                     title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
                         // KMK -->
-                        val number = formatChapterNumber(item.chapter.chapterNumber)
+                        val number = item.chapter.details.number ?: formatChapterNumber(item.chapter.chapterNumber)
                         item.chapter.details.volume
                             ?.takeIf { it != ChapterDetails.UNKNOWN_VOLUME }
                             ?.let { stringResource(KMR.strings.chapter_volume_and_number, it, number) }

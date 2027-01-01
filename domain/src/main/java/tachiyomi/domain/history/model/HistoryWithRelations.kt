@@ -22,6 +22,7 @@ data class HistoryWithRelations(
     val readAt: Date?,
     val readDuration: Long,
     val coverData: MangaCover,
+    val exactNumber: String? = null,
 ) {
     // SY -->
     val title: String = customMangaManager.get(mangaId)?.title ?: ogTitle

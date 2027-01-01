@@ -43,6 +43,7 @@ class ChapterRepositoryImpl(
                         chapter.details.stats.views,
                         chapter.details.stats.likes,
                         chapter.details.hasMusic,
+                        chapter.details.number,
                     )
                     val lastInsertId = chaptersQueries.selectLastInsertedRowId().executeAsOne()
                     chapter.copy(id = lastInsertId)
@@ -94,6 +95,7 @@ class ChapterRepositoryImpl(
                         views = details.stats.views,
                         likes = details.stats.likes,
                         hasMusic = details.hasMusic,
+                        number = details.number,
                         chapterId = chapterUpdate.id,
                     )
                 }
@@ -153,6 +155,7 @@ class ChapterRepositoryImpl(
                     chapter.details.stats.views,
                     chapter.details.stats.likes,
                     chapter.details.hasMusic,
+                    chapter.details.number,
                 )
                 chapter.copy(id = chaptersQueries.selectLastInsertedRowId().executeAsOne())
             }
@@ -186,6 +189,7 @@ class ChapterRepositoryImpl(
                         views = details.stats.views,
                         likes = details.stats.likes,
                         hasMusic = details.hasMusic,
+                        number = details.number,
                         chapterId = chapterUpdate.id,
                     )
                 }

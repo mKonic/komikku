@@ -117,13 +117,7 @@ fun getComicInfo(
     return ComicInfo(
         title = ComicInfo.Title(chapter.name),
         series = ComicInfo.Series(manga.title),
-        number = chapter.chapterNumber.takeIf { it >= 0 }?.let {
-            if ((it.rem(1) == 0.0)) {
-                ComicInfo.Number(it.toInt().toString())
-            } else {
-                ComicInfo.Number(it.toString())
-            }
-        },
+        number = chapter.ordinal?.let { ComicInfo.Number(it.toString()) },
         web = ComicInfo.Web(urls.joinToString(" ")),
         summary = manga.description?.let { ComicInfo.Summary(it) },
         writer = manga.author?.let { ComicInfo.Writer(it) },
