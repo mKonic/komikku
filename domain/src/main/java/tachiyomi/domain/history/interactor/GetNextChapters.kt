@@ -176,12 +176,12 @@ private class HiddenChapterOrder(
     }
 
     /**
-     * Other scanlators' copies of [fromChapter] (same chapter number) count as after it when it isn't completely read.
+     * Other scanlators' copies of [fromChapter] (same volume and number) count as after it when it isn't completely read.
      * Ties (e.g. unknown upload dates) are broken by chapter number, then by source order. Chapters still tied can't be
      * placed after it.
      */
     private fun isAfter(chapter: Chapter): Boolean {
-        if (chapter.isRecognizedNumber && chapter.chapterNumber == fromChapter.chapterNumber) return !fromChapter.read
+        if (chapter.isDuplicateOf(fromChapter)) return !fromChapter.read
         var order = if (isSourceSort) compareSourceOrder(chapter) else chapterSort(chapter, fromChapter)
         if (order == 0) order = chapter.chapterNumber.compareTo(fromChapter.chapterNumber)
         if (order == 0 && !isSourceSort) order = compareSourceOrder(chapter)

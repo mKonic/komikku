@@ -16,16 +16,13 @@ fun List<Chapter>.removeDuplicates(currentChapter: Chapter): List<Chapter> {
         else -> 0
     }
 
-    return fold(mutableListOf()) { acc, chapter ->
-        val last = acc.lastOrNull()
-        when {
-            // KMK: a chapter with no recognised number (merged one-shots are all -1) is its own
-            // entry, never another's duplicate.
-            last == null || last.chapterNumber != chapter.chapterNumber || !chapter.isRecognizedNumber ->
-                acc.add(chapter)
-            chapter.priority() > last.priority() -> acc[acc.lastIndex] = chapter
-            else -> Unit
-        }
-        acc
+    // KMK --> a chapter without a recognized number is its own entry, and one without a volume only joins a group whose
+    // chapters are all the same as it: volume 1, unknown, volume 2 is not one chapter
+    val groups = mutableListOf<MutableList<Chapter>>()
+    forEach { chapter ->
+        val group = groups.lastOrNull()?.takeIf { members -> members.all { it.isDuplicateOf(chapter) } }
+        if (group != null) group += chapter else groups += mutableListOf(chapter)
     }
+    return groups.map { chapters -> chapters.maxBy { it.priority() } }
+    // KMK <--
 }

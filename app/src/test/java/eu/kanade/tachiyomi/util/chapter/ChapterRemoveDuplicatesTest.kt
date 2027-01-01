@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.util.chapter
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.model.ChapterDetails
 
 class ChapterRemoveDuplicatesTest {
 
@@ -64,6 +65,23 @@ class ChapterRemoveDuplicatesTest {
         chapters.removeDuplicates(currentChapter = current).map { it.id } shouldBe listOf(1L)
     }
 
-    private fun chapter(id: Long, number: Double, scanlator: String? = null) =
-        Chapter.create().copy(id = id, chapterNumber = number, scanlator = scanlator)
+    @Test
+    fun `the same number in another volume is another chapter`() {
+        val chapters = listOf(
+            chapter(id = 1, number = 1.0, volume = "1"),
+            chapter(id = 2, number = 1.0, volume = "01"),
+            chapter(id = 3, number = 1.0),
+            chapter(id = 4, number = 1.0, volume = "2"),
+        )
+
+        chapters.removeDuplicates(currentChapter = chapters[0]).map { it.id } shouldBe listOf(1L, 4L)
+    }
+
+    private fun chapter(id: Long, number: Double, scanlator: String? = null, volume: String? = null) =
+        Chapter.create().copy(
+            id = id,
+            chapterNumber = number,
+            scanlator = scanlator,
+            details = ChapterDetails(volume = volume),
+        )
 }

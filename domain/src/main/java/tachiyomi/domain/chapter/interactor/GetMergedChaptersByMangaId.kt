@@ -115,8 +115,7 @@ class GetMergedChaptersByMangaId(
                     if (chapter.isRecognizedNumber) {
                         existingChapterIndex = sortedChapterList.indexOfFirst {
                             // check if the chapter is not already there
-                            it.isRecognizedNumber &&
-                                it.chapterNumber == chapter.chapterNumber &&
+                            it.isDuplicateOf(chapter) &&
                                 // allow multiple chapters of the same number from the same source
                                 it.mangaId != chapter.mangaId
                         }

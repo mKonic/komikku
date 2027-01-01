@@ -48,14 +48,14 @@ class FilterChaptersForDownload(
             getChaptersByMangaId.await(manga.id, /* KMK --> */ applyFilter = true /* KMK <-- */)
         }
 
-        val readChapterNumbers = existingChapters
+        val readChaptersByNumber = existingChapters
             // SY <--
-            .asSequence()
-            .filter { it.read && it.isRecognizedNumber }
-            .map { it.chapterNumber }
-            .toSet()
+            .filter { it.read }
+            .groupBy { it.chapterNumber }
 
-        return newChapters.filterNot { it.chapterNumber in readChapterNumbers }
+        return newChapters.filterNot { chapter ->
+            readChaptersByNumber[chapter.chapterNumber].orEmpty().any { it.isDuplicateOf(chapter) }
+        }
     }
 
     /**

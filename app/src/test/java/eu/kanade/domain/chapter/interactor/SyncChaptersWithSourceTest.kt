@@ -178,10 +178,36 @@ class SyncChaptersWithSourceTest {
             sourceChapters + sourceChapter("/chapter-2", "Chapter 2", 2f),
             manga,
             source,
-            siblingReadChapterNumbers = setOf(2.0),
+            siblingReadChapters = listOf(removedChapter.copy(read = true, chapterNumber = 2.0)),
         )
 
         coVerify { chapterRepository.updateFromRemote(emptyList(), match { it.single().read }, emptyList()) }
+    }
+
+    @Test
+    fun `a new chapter is not marked read for the same number in another volume`() = runTest {
+        val readInVolume1 = presentChapter.copy(read = true, details = ChapterDetails(volume = "1"))
+        coEvery { getChaptersByMangaId.await(MANGA_ID) } returns listOf(readInVolume1)
+        every { libraryPreferences.markDuplicateReadChapterAsRead().get() } returns
+            setOf(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW)
+
+        syncChaptersWithSource.await(
+            listOf(
+                sourceChapter("/v2-c1", "Vol. 2 Chapter 1", 1f),
+                sourceChapter("/v1-c1", "Vol. 1 Chapter 1 (other group)", 1f),
+                sourceChapter(presentChapter.url, "Vol. 1 Chapter 1", 1f),
+            ),
+            manga,
+            source,
+        )
+
+        coVerify {
+            chapterRepository.updateFromRemote(
+                any(),
+                match { added -> added.associate { it.url to it.read } == mapOf("/v2-c1" to false, "/v1-c1" to true) },
+                any(),
+            )
+        }
     }
 
     @Test

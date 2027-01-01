@@ -104,7 +104,7 @@ class MigrateMangaUseCase(
                     var updatedChapter = mangaChapter
                     if (updatedChapter.isRecognizedNumber) {
                         val prevChapter = prevMangaChapters
-                            .find { it.isRecognizedNumber && it.chapterNumber == updatedChapter.chapterNumber }
+                            .find { it.isDuplicateOf(updatedChapter) }
 
                         if (prevChapter != null) {
                             updatedChapter = updatedChapter.copy(

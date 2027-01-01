@@ -874,12 +874,10 @@ class ReaderViewModel @JvmOverloads constructor(
         val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead().get()
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
         if (!markDuplicateAsRead) return
+        // From the list: the reader's own chapter doesn't have its volume
+        val deletedChapter = unfilteredChapterList.find { it.id == chapterToDelete.chapter.id } ?: return
         unfilteredChapterList
-            .filter {
-                it.id != chapterToDelete.chapter.id &&
-                    it.isRecognizedNumber &&
-                    it.chapterNumber.toFloat() == chapterToDelete.chapter.chapter_number
-            }
+            .filter { it.id != deletedChapter.id && it.isDuplicateOf(deletedChapter) }
             // The list is loaded once, before these were marked read along with chapterToDelete
             .forEach { enqueueDeleteReadChapters(ReaderChapter(it.copy(read = true))) }
         // KMK <--
@@ -976,13 +974,11 @@ class ReaderViewModel @JvmOverloads constructor(
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
         if (!markDuplicateAsRead) return
 
+        // From the list: the reader's own chapter doesn't have its volume
+        val readChapter = unfilteredChapterList.find { it.id == readerChapter.chapter.id } ?: return
         val duplicateUnreadChapters = unfilteredChapterList
             .mapNotNull { chapter ->
-                if (
-                    !chapter.read &&
-                    chapter.isRecognizedNumber &&
-                    chapter.chapterNumber.toFloat() == readerChapter.chapter.chapter_number
-                ) {
+                if (!chapter.read && chapter.isDuplicateOf(readChapter)) {
                     ChapterUpdate(id = chapter.id, read = true)
                         // KMK -->
                         .also { deleteDupChapterIfNeeded(ReaderChapter(chapter.copy(read = true))) }

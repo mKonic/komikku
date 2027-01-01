@@ -122,15 +122,13 @@ class MergedSource : HttpSource() {
             "Manga references are empty, chapters unavailable, merge is likely corrupted"
         }
 
-        val siblingReadChapterNumbers = if (
+        val siblingReadChapters = if (
             LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW in libraryPreferences.markDuplicateReadChapterAsRead().get()
         ) {
             getMergedChaptersByMangaId.await(manga.id, dedupe = false, applyFilter = false)
-                .mapNotNullTo(mutableSetOf()) { chapter ->
-                    if (chapter.read && chapter.isRecognizedNumber) chapter.chapterNumber else null
-                }
+                .filter { it.read }
         } else {
-            emptySet()
+            emptyList()
         }
 
         val semaphore = Semaphore(5)
@@ -150,7 +148,7 @@ class MergedSource : HttpSource() {
                                             source = source,
                                             manga = loadedManga,
                                             fetchChapters = true,
-                                            siblingReadChapterNumbers = siblingReadChapterNumbers,
+                                            siblingReadChapters = siblingReadChapters,
                                         ).getOrThrow().newChapters
 
                                         if (downloadChapters && reference.downloadChapters) {

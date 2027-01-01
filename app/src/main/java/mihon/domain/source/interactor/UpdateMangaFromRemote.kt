@@ -95,7 +95,7 @@ class UpdateMangaFromRemote(
         fetchChapters: Boolean = false,
         manualFetch: Boolean = false,
         fetchWindow: Pair<Long, Long> = Pair(0, 0),
-        siblingReadChapterNumbers: Set<Double> = emptySet(),
+        siblingReadChapters: List<Chapter> = emptyList(),
         // SY -->
         throttleFunc: suspend () -> Unit = {},
         // SY <--
@@ -150,7 +150,7 @@ class UpdateMangaFromRemote(
                         source = source,
                         manualFetch = manualFetch,
                         fetchWindow = fetchWindow,
-                        siblingReadChapterNumbers = siblingReadChapterNumbers,
+                        siblingReadChapters = siblingReadChapters,
                     )
                 }
                 val updatedManga = mangaRepository.getMangaById(manga.id)

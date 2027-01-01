@@ -24,6 +24,17 @@ data class Chapter(
     val isRecognizedNumber: Boolean
         get() = chapterNumber >= 0f
 
+    /**
+     * Whether this and [other] are the same chapter, e.g. from two scanlators. Numbers may start over in each volume, so
+     * the volumes have to match too when both are known.
+     */
+    fun isDuplicateOf(other: Chapter): Boolean {
+        if (!isRecognizedNumber || chapterNumber != other.chapterNumber) return false
+        val volume = details.knownVolume ?: return true
+        val otherVolume = other.details.knownVolume ?: return true
+        return volume == otherVolume
+    }
+
     fun copyFrom(other: Chapter): Chapter {
         return copy(
             name = other.name,

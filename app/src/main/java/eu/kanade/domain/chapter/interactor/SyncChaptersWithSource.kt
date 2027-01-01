@@ -24,7 +24,6 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.source.local.isLocal
 import java.lang.Long.max
 import java.time.ZonedDateTime
-import java.util.TreeSet
 
 class SyncChaptersWithSource(
     private val downloadManager: DownloadManager,
@@ -51,7 +50,7 @@ class SyncChaptersWithSource(
         source: Source,
         manualFetch: Boolean = false,
         fetchWindow: Pair<Long, Long> = Pair(0, 0),
-        siblingReadChapterNumbers: Set<Double> = emptySet(),
+        siblingReadChapters: List<Chapter> = emptyList(),
     ): List<Chapter> {
         if (rawSourceChapters.isEmpty() && !source.isLocal()) {
             throw NoChaptersException()
@@ -203,24 +202,8 @@ class SyncChaptersWithSource(
 
         val changedOrDuplicateReadUrls = mutableSetOf<String>()
 
-        val deletedChapterNumbers = TreeSet<Double>()
-        val deletedReadChapterNumbers = TreeSet<Double>()
-        val deletedBookmarkedChapterNumbers = TreeSet<Double>()
-
-        val readChapterNumbers = dbChapters
-            .asSequence()
-            .filter { it.read && it.isRecognizedNumber }
-            .map { it.chapterNumber }
-            .toSet() + siblingReadChapterNumbers
-
-        removedChapters.forEach { chapter ->
-            if (chapter.read) deletedReadChapterNumbers.add(chapter.chapterNumber)
-            if (chapter.bookmark) deletedBookmarkedChapterNumbers.add(chapter.chapterNumber)
-            deletedChapterNumbers.add(chapter.chapterNumber)
-        }
-
-        val deletedChapterNumberDateFetchMap = removedChapters.sortedByDescending { it.dateFetch }
-            .associate { it.chapterNumber to it.dateFetch }
+        val readChaptersByNumber = (dbChapters.filter { it.read } + siblingReadChapters).groupBy { it.chapterNumber }
+        val removedChaptersByNumber = removedChapters.groupBy { it.chapterNumber }
 
         val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead().get()
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_NEW)
@@ -231,22 +214,24 @@ class SyncChaptersWithSource(
         var updatedToAdd = newChapters.map { toAddItem ->
             var chapter = toAddItem.copy(dateFetch = nowMillis + itemCount--)
 
-            if (chapter.chapterNumber in readChapterNumbers && markDuplicateAsRead) {
+            if (
+                markDuplicateAsRead &&
+                readChaptersByNumber[chapter.chapterNumber].orEmpty().any { it.isDuplicateOf(chapter) }
+            ) {
                 changedOrDuplicateReadUrls.add(chapter.url)
                 chapter = chapter.copy(read = true)
             }
 
-            if (!chapter.isRecognizedNumber || chapter.chapterNumber !in deletedChapterNumbers) return@map chapter
+            val removedDuplicates = removedChaptersByNumber[chapter.chapterNumber].orEmpty()
+                .filter { it.isDuplicateOf(chapter) }
+            if (removedDuplicates.isEmpty()) return@map chapter
 
             chapter = chapter.copy(
-                read = chapter.chapterNumber in deletedReadChapterNumbers,
-                bookmark = chapter.chapterNumber in deletedBookmarkedChapterNumbers,
+                read = chapter.read || removedDuplicates.any { it.read },
+                bookmark = removedDuplicates.any { it.bookmark },
+                // Use the fetch date of the original entry to not pollute 'Updates' tab
+                dateFetch = removedDuplicates.minOf { it.dateFetch },
             )
-
-            // Try to use the fetch date of the original entry to not pollute 'Updates' tab
-            deletedChapterNumberDateFetchMap[chapter.chapterNumber]?.let {
-                chapter = chapter.copy(dateFetch = it)
-            }
 
             changedOrDuplicateReadUrls.add(chapter.url)
 
