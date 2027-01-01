@@ -149,6 +149,7 @@ import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchNonCancellable
+import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.UrlUtils
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.manga.model.MangaCover
@@ -1020,7 +1021,7 @@ class ReaderActivity : BaseActivity() {
                 retried++
             }
 
-        toast(pluralStringResource(SYMR.plurals.eh_retry_toast, retried, retried))
+        withUIContext { toast(pluralStringResource(SYMR.plurals.eh_retry_toast, retried, retried)) }
     }
 
     private fun exhBoostPage() {
