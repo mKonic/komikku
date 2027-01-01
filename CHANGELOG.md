@@ -59,6 +59,13 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Incognito for an extension now covers merged entries that use it.
 - Long strip no longer marks the previous chapter as read just after opening a chapter.
 - Splitting tall images works for AVIF and JPEG XL pages.
+- A tracker request that ends after an entry was removed or switched to another one no longer brings the old one back
+  or sends its chapter to the new one. Changing the progress or status drops an older chapter still waiting to be sent.
+- An extension install with the legacy installer no longer stays on Installing when its prompt closes without an answer.
+- Refreshing only the chapters keeps the source's choice to skip an entry in library updates.
+- Tapping the title of a tracked entry opens the search again instead of picking the entry the source names.
+- AniList entries can be added from the ID a source gives, and one that is private on your list stays private.
+- The default reader shows the error and Retry when a page fails to load just as it's opened, instead of crashing.
 
 ### Other
 
