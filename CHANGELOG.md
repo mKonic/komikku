@@ -22,10 +22,10 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Migrating custom entry info now copies edited details as well as the cover.
 
 ### Improved
+
 - Library search, History search, migration and the duplicate check also use the other titles a source gives. The
   duplicate check uses its tracker IDs too.
 - Migration keeps the results of the searches that worked when one of them fails.
-
 - Startup reads each private extension's manifest only once.
 - Exporting the library writes the list in one go, reports when it fails and can replace an earlier export.
 - A source that only changes its chapter links no longer loses reading progress, bookmarks and downloads.
