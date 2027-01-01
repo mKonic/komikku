@@ -41,4 +41,4 @@ fun SChapter.setDetails(details: ChapterDetails) {
     hasMusic = details.hasMusic
 }
 
-private val numberPattern = Regex("""-?\d+(?:\.\d+)?[a-z]?""")
+private val numberPattern = Regex("""-?[0-9]+(?:\.[0-9]+)?[a-z]?""")
