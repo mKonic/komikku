@@ -118,7 +118,10 @@ open class ReaderPageImageView @JvmOverloads constructor(
                         }
 
                         override fun onImageLoadError(e: Exception) {
-                            onImageLoadError(e)
+                            // KMK -->
+                            // Without the label this would call itself instead of the outer view
+                            this@ReaderPageImageView.onImageLoadError(e)
+                            // KMK <--
                         }
                     },
                 )
