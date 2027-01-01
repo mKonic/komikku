@@ -7,13 +7,15 @@ class SmartLibrarySearchEngine(
     extraSearchParams: String? = null,
 ) : BaseSmartSearchEngine<LibraryManga>(extraSearchParams, 0.7) {
 
-    override fun getTitle(result: LibraryManga) = result.manga.ogTitle
+    override fun getKey(result: LibraryManga) = result.id
+
+    override fun getTitles(result: LibraryManga) = listOf(result.manga.ogTitle) + result.manga.details.altTitles
 
     suspend fun smartSearch(library: List<LibraryManga>, title: String): LibraryManga? =
         deepSearch(
             { query ->
-                library.filter { it.manga.ogTitle.contains(query, true) }
+                library.filter { entry -> getTitles(entry).any { it.contains(query, true) } }
             },
-            title,
+            listOf(title),
         )
 }

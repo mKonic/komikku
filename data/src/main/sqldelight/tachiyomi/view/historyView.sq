@@ -92,7 +92,15 @@ AND (:unfinishedChapter IS NULL OR read != :unfinishedChapter)
 AND (:nonLibraryEntries IS NULL OR favorite != :nonLibraryEntries)
 -- KMK <--
 AND maxReadAtChapterId = historyView.chapterId
-AND lower(historyView.title) LIKE ('%' || :query || '%')
+AND (
+    lower(historyView.title) LIKE ('%' || :query || '%')
+    OR EXISTS (
+        SELECT 1
+        FROM mangas, json_each(mangas.details, '$.altTitles') AS T
+        WHERE mangas._id = historyView.mangaId
+        AND lower(T.value) LIKE ('%' || :query || '%')
+    )
+)
 ORDER BY readAt DESC;
 
 getLatestHistory:

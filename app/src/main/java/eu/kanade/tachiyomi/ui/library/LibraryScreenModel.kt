@@ -1323,7 +1323,7 @@ class LibraryScreenModel(
                 false -> when (queryComponent) {
                     is Text -> {
                         val query = queryComponent.asQuery()
-                        manga.title.contains(query, true) ||
+                        manga.hasTitleContaining(query) ||
                             (manga.author?.contains(query, true) == true) ||
                             (manga.artist?.contains(query, true) == true) ||
                             (manga.description?.contains(query, true) == true) ||
@@ -1356,7 +1356,7 @@ class LibraryScreenModel(
                         val query = queryComponent.asQuery()
                         query.isBlank() ||
                             (
-                                (!manga.title.contains(query, true)) &&
+                                (!manga.hasTitleContaining(query)) &&
                                     (manga.author?.contains(query, true) != true) &&
                                     (manga.artist?.contains(query, true) != true) &&
                                     (manga.description?.contains(query, true) != true) &&
@@ -1394,6 +1394,10 @@ class LibraryScreenModel(
                 }
             }
         }
+    }
+
+    private fun Manga.hasTitleContaining(query: String): Boolean {
+        return title.contains(query, true) || details.altTitles.fastAny { it.contains(query, true) }
     }
 
     private fun filterTracks(constraint: String, tracks: List<Track>, context: Context): Boolean {

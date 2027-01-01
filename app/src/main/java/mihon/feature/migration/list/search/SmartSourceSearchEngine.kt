@@ -7,18 +7,22 @@ import tachiyomi.domain.manga.model.Manga
 
 class SmartSourceSearchEngine(extraSearchParams: String?) : BaseSmartSearchEngine<SManga>(extraSearchParams) {
 
-    override fun getTitle(result: SManga) = result.originalTitle
+    override fun getKey(result: SManga) = result.url
 
-    suspend fun regularSearch(source: Source, title: String): Manga? {
-        return regularSearch(makeSearchAction(source), title).let {
-            it?.toDomainManga(source.id)
+    override fun getTitles(result: SManga) = listOf(result.originalTitle) + result.altTitles
+
+    suspend fun search(source: Source, manga: Manga, deepSearchMode: Boolean): Manga? {
+        val titles = (listOf(manga.title, manga.ogTitle) + manga.details.altTitles).distinct()
+        val result = if (deepSearchMode) {
+            deepSearch(makeSearchAction(source), titles)
+        } else {
+            regularSearch(makeSearchAction(source), titles)
         }
+        return result?.toDomainManga(source.id)
     }
 
     suspend fun deepSearch(source: Source, title: String): Manga? {
-        return deepSearch(makeSearchAction(source), title).let {
-            it?.toDomainManga(source.id)
-        }
+        return deepSearch(makeSearchAction(source), listOf(title))?.toDomainManga(source.id)
     }
 
     private fun makeSearchAction(source: Source): SearchAction<SManga> = { query ->

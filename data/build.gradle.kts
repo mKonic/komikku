@@ -16,6 +16,7 @@ android {
             create("Database") {
                 packageName.set("tachiyomi.data")
                 dialect(libs.sqldelight.dialects.sql)
+                module(libs.sqldelight.json.module)
                 schemaOutputDirectory.set(project.file("./src/main/sqldelight"))
                 // KMK --> verifyMigrations stays off, and not for want of trying: turning it on
                 // also makes SQLDelight type-check every .sqm against the schema as of that

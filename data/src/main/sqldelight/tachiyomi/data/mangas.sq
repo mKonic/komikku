@@ -142,15 +142,42 @@ AND source = :sourceId;
 
 getDuplicateLibraryManga:
 WITH
+-- Trackers whose stored id is the one sources give, as in TrackerManager.mangaTrackerOf
+trackers(id, name) AS (
+    VALUES (1, 'MyAnimeList'), (2, 'AniList'), (3, 'Kitsu'), (4, 'Shikimori'), (5, 'Bangumi'), (7, 'MangaUpdates')
+),
+tracker_ids AS (
+    SELECT manga_id, CAST(sync_id AS TEXT) AS tracker, CAST(remote_id AS TEXT) AS remote_id
+    FROM manga_sync
+    WHERE remote_id != 0
+    UNION ALL
+    SELECT mangas._id, coalesce(CAST(trackers.id AS TEXT), T.key), CAST(T.value AS TEXT)
+    FROM mangas, json_each(mangas.details, '$.trackers') AS T
+    LEFT JOIN trackers ON trackers.name = T.key
+    WHERE mangas.favorite = 1 OR mangas._id = :id
+),
 track_dupes AS (
     SELECT DISTINCT S2.manga_id
-    FROM manga_sync S1
-    INNER JOIN manga_sync S2
-    ON S1.sync_id = S2.sync_id
+    FROM tracker_ids S1
+    INNER JOIN tracker_ids S2
+    ON S1.tracker = S2.tracker
     AND S1.remote_id = S2.remote_id
-    AND S1.remote_id != 0
     AND S1.manga_id != S2.manga_id
     WHERE S1.manga_id = :id
+),
+titles AS (
+    SELECT mangas._id AS manga_id, lower(mangas.title) AS title
+    FROM mangas
+    WHERE favorite = 1 OR mangas._id = :id
+    UNION ALL
+    SELECT mangas._id, lower(T.value)
+    FROM mangas, json_each(mangas.details, '$.altTitles') AS T
+    WHERE favorite = 1 OR mangas._id = :id
+),
+title_dupes AS (
+    SELECT DISTINCT manga_id
+    FROM titles
+    WHERE title IN (SELECT title FROM titles WHERE manga_id = :id AND trim(title) != '')
 ),
 duplicates AS (
     SELECT M.*
@@ -163,6 +190,7 @@ duplicates AS (
     AND (
         (trim(:title) != '' AND lower(title) LIKE '%' || lower(:title) || '%')
         OR D.manga_id IS NOT NULL
+        OR _id IN (SELECT manga_id FROM title_dupes)
     )
 ),
 chapter_counts AS (
