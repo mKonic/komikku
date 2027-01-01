@@ -22,6 +22,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Migrating custom entry info now copies edited details as well as the cover.
 
 ### Improved
+- Library search, History search, migration and the duplicate check also use the other titles a source gives. The
+  duplicate check uses its tracker IDs too.
+- Migration keeps the results of the searches that worked when one of them fails.
 
 - Startup reads each private extension's manifest only once.
 - Exporting the library writes the list in one go, reports when it fails and can replace an earlier export.
@@ -59,6 +62,9 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - Incognito for an extension now covers merged entries that use it.
 - Long strip no longer marks the previous chapter as read just after opening a chapter.
 - Splitting tall images works for AVIF and JPEG XL pages.
+- Chapters with the same number in different volumes are no longer taken for duplicates, in the reader, in merged
+  entries, when marking duplicates as read, in automatic downloads and in migration.
+- Chapter 1.10 is no longer taken for chapter 1.1, and sorts after 1.9.
 - A tracker request that ends after an entry was removed or switched to another one no longer brings the old one back
   or sends its chapter to the new one. Changing the progress or status drops an older chapter still waiting to be sent.
 - An extension install with the legacy installer no longer stays on Installing when its prompt closes without an answer.
