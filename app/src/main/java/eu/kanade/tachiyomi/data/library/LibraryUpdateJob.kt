@@ -99,6 +99,7 @@ import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.interactor.InsertTrack
+import tachiyomi.domain.track.model.Track
 import tachiyomi.i18n.MR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -456,7 +457,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                                 tracks.none { it.trackerId == TrackerManager.MDLIST }
                                             ) {
                                                 val track = mdList.createInitialTracker(manga)
-                                                insertTrack.await(mdList.refresh(track).toDomainTrack(false)!!)
+                                                insertUnlessFollowedOnMdList(mdList.refresh(track).toDomainTrack(false)!!)
                                             }
                                         } catch (e: Exception) {
                                             // KMK -->
@@ -724,7 +725,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         status = FollowStatus.READING.long,
                     )
                     val updatedTrack = mdList.update(tracker.toDbTrack())
-                    insertTrack.await(updatedTrack.toDomainTrack(false)!!)
+                    insertUnlessFollowedOnMdList(updatedTrack.toDomainTrack(false)!!)
                 }
             }
         }
@@ -732,6 +733,16 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         notifier.cancelProgressNotification()
     }
     // SY <--
+
+    // KMK -->
+    /**
+     * Stores a MangaDex track that came from a request, unless the manga was tracked by hand during that request.
+     * The unfollowed placeholder that opening a title creates doesn't count, and is replaced.
+     */
+    private suspend fun insertUnlessFollowedOnMdList(track: Track) {
+        insertTrack.awaitIfNotTracked(track, replaceableStatus = FollowStatus.UNFOLLOWED.long)
+    }
+    // KMK <--
 
     private suspend fun withUpdateNotification(
         updatingManga: CopyOnWriteArrayList<Manga>,
